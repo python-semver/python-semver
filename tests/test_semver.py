@@ -218,3 +218,23 @@ def test_should_succeed_with_compatible_subclass_for_is_compatible():
 )
 def test_should_ignore_build_metadata_in_is_compatible(old, new):
     assert Version(*old).is_compatible(Version(*new))
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        (Version(0, 1, 2), Version(0, 1, 2, prerelease="")),
+        (Version(1, 2, 3, prerelease=""), Version(1, 2, 3)),
+        (Version(0, 1, 2, prerelease="rc.07"), Version(0, 1, 2, prerelease="rc.7")),
+    ],
+)
+def test_equal_versions_are_compatible_with_equivalent_prereleases(old, new):
+    assert old == new
+    assert old.is_compatible(new)
+    assert new.is_compatible(old)
+
+
+def test_is_compatible_uses_prerelease_precedence_for_minor_updates():
+    old = Version(1, 2, 3, prerelease="rc.07")
+    assert old.is_compatible(Version(1, 3, 0, prerelease="rc.7"))
+    assert not old.is_compatible(Version(1, 3, 0, prerelease="rc.8"))
