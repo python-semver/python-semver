@@ -6,7 +6,6 @@ import unicodedata
 import warnings
 from functools import wraps
 from typing import (
-    Any,
     Callable,
     ClassVar,
     Collection,
@@ -887,13 +886,18 @@ prerelease='pre.2', build='build.4')
         if match is None:
             raise ValueError(f"{version} is not valid SemVer string")
 
-        matched_version_parts: Dict[str, Any] = match.groupdict()
-        if not matched_version_parts["minor"]:
-            matched_version_parts["minor"] = 0
-        if not matched_version_parts["patch"]:
-            matched_version_parts["patch"] = 0
-
-        return cls(**matched_version_parts)
+        # Positional groups + int() here keep parse() on the __init__
+        # fast path; the regex has already validated the digit strings.
+        major, minor, patch, prerelease, build = match.group(
+            "major", "minor", "patch", "prerelease", "build"
+        )
+        return cls(
+            int(major),
+            int(minor) if minor else 0,
+            int(patch) if patch else 0,
+            prerelease,
+            build,
+        )
 
     def replace(self, **parts: Union[int, Optional[str]]) -> "Version":
         """
