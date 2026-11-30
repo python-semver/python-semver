@@ -718,10 +718,11 @@ build='build.10')
                 f"Invalid part. Expected one of {validparts}, but got {part!r}"
             )
         version = self
-        if version.prerelease and (
+        prerelease = version._prerelease
+        if prerelease and (
             part == "patch"
-            or (part == "minor" and version.patch == 0)
-            or (part == "major" and version.minor == version.patch == 0)
+            or (part == "minor" and version._patch == 0)
+            or (part == "major" and version._minor == version._patch == 0)
         ):
             return version.replace(prerelease=None, build=None)
 
@@ -733,37 +734,51 @@ build='build.10')
                 return version.bump_minor()
             return version.bump_patch()
         else:
-            if version.prerelease and prerelease_token:
+            if prerelease and prerelease_token:
                 prerelease_token = str(prerelease_token)
                 cls._validate_identifiers(
                     prerelease_token,
                     cls._PRERELEASE_IDENTIFIER,
                     "prerelease token",
                 )
-                # Handle old-style prereleases like "rc3" (no dot separator)
-                match = re.fullmatch(
-                    rf"{re.escape(prerelease_token)}(\d+)", version.prerelease
-                )
-                if match:
-                    num = int(match.group(1))
-                    candidate = version.replace(
-                        prerelease=f"{prerelease_token}{num + 1}", build=None
-                    )
-                    if candidate > version:
-                        return candidate
-                    return candidate.bump_patch().replace(
-                        prerelease=candidate.prerelease
+                # Handle old-style prereleases like "rc3" (no dot separator).
+                # Plain suffix arithmetic replaces a per-call regex compile:
+                # digits increment numerically, so the candidate is greater
+                # exactly when the digit count is unchanged (9 -> 10 would
+                # sort backwards under lexical identifier comparison).
+                if prerelease.startswith(prerelease_token) and (
+                    suffix := prerelease[len(prerelease_token) :]
+                ).isdigit():
+                    num = int(suffix)
+                    new_prerelease = f"{prerelease_token}{num + 1}"
+                    if len(str(num + 1)) == len(suffix):
+                        return version.replace(
+                            prerelease=new_prerelease, build=None
+                        )
+                    return cls._from_parts(
+                        version._major,
+                        version._minor,
+                        version._patch + 1,
+                        new_prerelease,
                     )
 
                 if not (
-                    version.prerelease == prerelease_token
-                    or version.prerelease.startswith(prerelease_token + ".")
+                    prerelease == prerelease_token
+                    or prerelease.startswith(prerelease_token + ".")
                 ):
-                    candidate = version.replace(
-                        prerelease=f"{prerelease_token}.1", build=None
+                    new_prerelease = f"{prerelease_token}.1"
+                    # Greater iff the new first identifier sorts after the
+                    # old one (digit handling identical to _prerelease_key).
+                    old_first = prerelease.split(".", 1)[0]
+                    cand_first = prerelease_token.split(".", 1)[0]
+                    first_cmp = _cmp(
+                        cls._prerelease_key(cand_first),
+                        cls._prerelease_key(old_first),
                     )
-                    if candidate > version:
-                        return candidate
+                    if first_cmp > 0 or cand_first == old_first:
+                        return version.replace(
+                            prerelease=new_prerelease, build=None
+                        )
                     return version.bump_patch().bump_prerelease(prerelease_token)
             return version.bump_prerelease(prerelease_token, bump_when_empty=True)
 

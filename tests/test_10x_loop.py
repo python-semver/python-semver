@@ -297,3 +297,27 @@ def test_copy_of_subclass_copies_state():
     s.extra_slot = ["b"]
     assert copy.copy(s).extra_slot is s.extra_slot
     assert copy.deepcopy(s).extra_slot is not s.extra_slot
+
+
+# --- Round 2, Pass 11: regex-free next_version -------------------------------
+@pytest.mark.parametrize(
+    "start,token,expected",
+    [
+        ("1.2.3-rc.1", "rc", "1.2.3-rc.2"),
+        ("1.2.3-rc9", "rc", "1.2.4-rc10"),
+        ("1.2.3-rc8", "rc", "1.2.3-rc9"),
+        ("1.2.3-rc.1", "alpha", "1.2.4-alpha.1"),
+        ("1.2.3-alpha.1", "rc", "1.2.3-rc.1"),
+        ("1.2.3", "rc", "1.2.4-rc.1"),
+    ],
+)
+def test_next_version_prerelease_grid(start, token, expected):
+    assert str(Version.parse(start).next_version("prerelease", token)) == expected
+
+
+def test_next_version_always_greater_grid():
+    pres = [None, "rc.1", "rc.9", "rc9", "rc10", "alpha", "beta.11", "0", "9", "99"]
+    for pre in pres:
+        for tok in ["rc", "alpha", "beta", "a", "0", "9", "x-y", "rc.x"]:
+            v = Version(1, 2, 3, pre)
+            assert v.next_version("prerelease", tok) > v, (pre, tok)
