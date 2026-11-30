@@ -12,15 +12,14 @@ version ``b`` is *compatible* according to semver rule, use the method
 The expression ``a.is_compatible(b) is True`` if one of the following
 statements is true:
 
-* both versions are equal, or
-* both majors are equal and higher than 0. The same applies for both
-  minor parts. Both pre-releases are equal, or
-* both majors are equal and higher than 0. The minor of ``b``'s
-  minor version is higher then ``a``'s. Both pre-releases are equal.
+* Both versions have the same precedence, including for major zero.
+* Both versions have the same nonzero major, the minor version of ``b``
+  is at least that of ``a``, and their prereleases have equal precedence
+  or are both absent.
 
 In all other cases, the result is false.
 
-Keep in mind, the method *does not* check patches!
+Build metadata is ignored. Patch versions matter only for major zero.
 
 
 * Two different majors:
@@ -78,13 +77,17 @@ Keep in mind, the method *does not* check patches!
       >>> b.is_compatible(a)
       False
 
-* Identical pre-releases:
+* Prereleases with equal precedence:
 
   .. code-block:: python
 
       >>> a = Version(1, 0, 0,'rc1')
       >>> b = Version(1, 0, 0,'rc1')
       >>> a.is_compatible(b)
+      True
+      >>> Version(1, 2, 3, prerelease="rc.07").is_compatible(
+      ...     Version(1, 3, 0, prerelease="rc.7")
+      ... )
       True
 
 * All major zero versions are incompatible with anything but itself:
