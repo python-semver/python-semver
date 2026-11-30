@@ -59,3 +59,28 @@ def test_parse_huge_numeric_part_unchanged():
     assert Version.parse(f"{big}.0.0").major == int(big)
     with pytest.raises(ValueError, match="not valid SemVer"):
         Version.parse("01.2.3")
+
+
+# --- Pass 3: slot-direct compare + lazy prerelease keys --------------------
+def test_spec_precedence_chain():
+    # The ordering example from https://semver.org/#spec-item-11
+    chain = [
+        "1.0.0-alpha",
+        "1.0.0-alpha.1",
+        "1.0.0-alpha.beta",
+        "1.0.0-beta",
+        "1.0.0-beta.2",
+        "1.0.0-beta.11",
+        "1.0.0-rc.1",
+        "1.0.0",
+    ]
+    versions = [Version.parse(text) for text in chain]
+    assert [str(v) for v in sorted(reversed(versions))] == chain
+
+
+def test_prerelease_key_normalization_unchanged():
+    assert Version(1, 0, 0, "007").compare(Version(1, 0, 0, "7")) == 0
+    assert Version(1, 0, 0, "2") < Version(1, 0, 0, "10")
+    # Unicode decimal digits keep numeric treatment, as before.
+    assert Version(1, 0, 0, "\u0662") < Version(1, 0, 0, "10")
+    assert Version(1, 0, 0, "a") > Version(1, 0, 0, "999")

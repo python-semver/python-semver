@@ -279,10 +279,13 @@ class Version:
 
     @staticmethod
     def _prerelease_key(identifier: str) -> tuple[int, int, str]:
-        if not identifier.isdecimal():
-            return (1, 0, identifier)
-
-        if not identifier.isascii():
+        if identifier.isascii():
+            # For ASCII, isdigit() and isdecimal() agree (only 0-9).
+            if not identifier.isdigit():
+                return (1, 0, identifier)
+        else:
+            if not identifier.isdecimal():
+                return (1, 0, identifier)
             identifier = "".join(
                 str(unicodedata.decimal(character)) for character in identifier
             )
@@ -294,11 +297,15 @@ class Version:
 
     @classmethod
     def _nat_cmp(cls, a: Optional[str], b: Optional[str]) -> int:
-        a_parts = [cls._prerelease_key(x) for x in (a or "").split(".")]
-        b_parts = [cls._prerelease_key(x) for x in (b or "").split(".")]
+        # Compute identifier keys lazily: most comparisons are decided
+        # by the first differing identifier.
+        a_parts = (a or "").split(".")
+        b_parts = (b or "").split(".")
 
         for sub_a, sub_b in zip(a_parts, b_parts):
-            cmp_result = _cmp(sub_a, sub_b)
+            cmp_result = _cmp(
+                cls._prerelease_key(sub_a), cls._prerelease_key(sub_b)
+            )
             if cmp_result != 0:
                 return cmp_result
 
@@ -584,13 +591,15 @@ build='build.10')
                 f"but got {type(other)}"
             )
 
-        v1 = self.to_tuple()[:3]
-        v2 = other.to_tuple()[:3]
-        x = _cmp(v1, v2)
-        if x:
-            return x
+        # Slot-direct core comparison: no tuple allocation or slicing.
+        if self._major != other._major:
+            return -1 if self._major < other._major else 1
+        if self._minor != other._minor:
+            return -1 if self._minor < other._minor else 1
+        if self._patch != other._patch:
+            return -1 if self._patch < other._patch else 1
 
-        rc1, rc2 = self.prerelease, other.prerelease
+        rc1, rc2 = self._prerelease, other._prerelease
         if rc1 == rc2:
             return 0
         if not rc1:
