@@ -168,6 +168,48 @@ class Version:
         prerelease: Optional[Union[String, int]] = None,
         build: Optional[Union[String, int]] = None,
     ):
+        # Fast path for the common case of plain ints and short strings.
+        # The bounds below are provably within MAX_LENGTH (at most
+        # 27 digits + 2 dots + 220 metadata chars + 2 separators = 251),
+        # so the general length machinery underneath can be skipped.
+        # Every other input keeps the exact original validation.
+        if (
+            self.MAX_LENGTH == 255
+            and type(major) is int
+            and type(minor) is int
+            and type(patch) is int
+            and (prerelease is None or type(prerelease) is str)
+            and (build is None or type(build) is str)
+            and len(prerelease or "") <= 255
+            and len(build or "") <= 255
+            and -1_000_000_000 < major < 1_000_000_000
+            and -1_000_000_000 < minor < 1_000_000_000
+            and -1_000_000_000 < patch < 1_000_000_000
+        ):
+            if major < 0:
+                raise ValueError(
+                    "'major' is negative. A version can only be positive."
+                )
+            if minor < 0:
+                raise ValueError(
+                    "'minor' is negative. A version can only be positive."
+                )
+            if patch < 0:
+                raise ValueError(
+                    "'patch' is negative. A version can only be positive."
+                )
+            if (
+                major < 1_000_000_000
+                and minor < 1_000_000_000
+                and patch < 1_000_000_000
+                and len(prerelease or "") + len(build or "") <= 220
+            ):
+                self._major = major
+                self._minor = minor
+                self._patch = patch
+                self._prerelease = prerelease
+                self._build = build
+                return
         length_error = (
             f"Version string exceeds maximum length of {self.MAX_LENGTH} characters"
         )
