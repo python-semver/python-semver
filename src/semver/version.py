@@ -104,10 +104,25 @@ class Version:
         :attr:`MAX_LENGTH`
     """
 
-    __slots__ = ("_major", "_minor", "_patch", "_prerelease", "_build")
+    # _hash/_str are lazy caches (Version is immutable), not version parts.
+    __slots__ = (
+        "_major",
+        "_minor",
+        "_patch",
+        "_prerelease",
+        "_build",
+        "_hash",
+        "_str",
+    )
 
     #: The names of the different parts of a version
-    NAMES: ClassVar[Tuple[str, ...]] = tuple([item[1:] for item in __slots__])
+    NAMES: ClassVar[Tuple[str, ...]] = (
+        "major",
+        "minor",
+        "patch",
+        "prerelease",
+        "build",
+    )
 
     MAX_LENGTH: Final[int] = 255 
 
@@ -207,6 +222,8 @@ class Version:
                 self._patch = patch
                 self._prerelease = prerelease
                 self._build = build
+                self._hash = None
+                self._str = None
                 return
         length_error = (
             f"Version string exceeds maximum length of {self.MAX_LENGTH} characters"
@@ -253,6 +270,8 @@ class Version:
         self._patch = version_parts["patch"]
         self._prerelease = prerelease
         self._build = build
+        self._hash = None
+        self._str = None
 
     @classmethod
     def _validate_identifiers(
@@ -762,14 +781,23 @@ build='build.10')
         return "%s(%s)" % (type(self).__name__, s)
 
     def __str__(self) -> str:
+        # getattr default also covers instances unpickled from pickles
+        # created before the cache slots existed.
+        cached = getattr(self, "_str", None)
+        if cached is not None:
+            return cached
         version = "%d.%d.%d" % (self.major, self.minor, self.patch)
         if self.prerelease:
             version += "-%s" % self.prerelease
         if self.build:
             version += "+%s" % self.build
+        self._str = version
         return version
 
     def __hash__(self) -> int:
+        cached = getattr(self, "_hash", None)
+        if cached is not None:
+            return cached
         # Normalize the prerelease with the same key used for comparison so
         # that versions comparing equal (e.g. "007" and "7") hash equal.
         prerelease = (
@@ -777,7 +805,9 @@ build='build.10')
             if self.prerelease
             else ()
         )
-        return hash((self.major, self.minor, self.patch, prerelease))
+        result = hash((self.major, self.minor, self.patch, prerelease))
+        self._hash = result
+        return result
 
     def finalize_version(self) -> "Version":
         """

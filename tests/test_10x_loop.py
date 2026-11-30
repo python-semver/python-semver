@@ -99,3 +99,33 @@ def test_comparator_notimplemented_and_warning_unchanged():
     # Repeated mixed-type comparisons exercise the cached-types path.
     assert v < (2, 0, 0)
     assert v == {"major": 1, "minor": 0, "patch": 0}
+
+
+# --- Pass 5: cached __hash__/__str__, explicit NAMES -----------------------
+def test_names_unchanged():
+    assert Version.NAMES == ("major", "minor", "patch", "prerelease", "build")
+
+
+def test_hash_and_str_caches_consistent():
+    v = Version.parse("1.2.3-rc.1+b.2")
+    assert hash(v) == hash(Version.parse("1.2.3-rc.1+other"))
+    assert hash(v) == hash(v)
+    assert str(v) == str(v) == "1.2.3-rc.1+b.2"
+    assert len({v, Version.parse("1.2.3-rc.1")}) == 1
+    assert hash(Version(1, 0, 0, "007")) == hash(Version(1, 0, 0, "7"))
+
+
+def test_cache_slots_default_for_bare_instance():
+    # Simulates unpickling a pickle created before the cache slots existed.
+    v = object.__new__(Version)
+    v._major, v._minor, v._patch, v._prerelease, v._build = 1, 2, 3, None, None
+    assert str(v) == "1.2.3"
+    assert hash(v) == hash(Version(1, 2, 3))
+
+
+def test_reinit_invalidates_caches():
+    v = Version(1, 0, 0)
+    assert str(v) == "1.0.0"
+    v.__init__(2, 0, 0)
+    assert str(v) == "2.0.0"
+    assert hash(v) == hash(Version(2, 0, 0))
