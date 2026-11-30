@@ -89,8 +89,8 @@ def test_spec_precedence_chain():
         "1.0.0-rc.1",
         "1.0.0",
     ]
-    versions = [Version.parse(text) for text in chain]
-    assert [str(v) for v in sorted(reversed(versions))] == chain
+    versions = [Version.parse(text) for text in reversed(chain)]
+    assert [str(v) for v in sorted(versions)] == chain
 
 
 def test_prerelease_key_normalization_unchanged():

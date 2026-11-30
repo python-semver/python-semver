@@ -49,7 +49,7 @@ def _comparator(operator: Comparator) -> Comparator:
     """Wrap a Version binary op method in a type-check."""
     is_equality = getattr(operator, "__name__", None) in ("__eq__", "__ne__")
     string_types = String.__args__  # type: ignore
-    types_by_cls: Dict[type, tuple] = {}
+    types_by_cls: dict[type, tuple] = {}
 
     @wraps(operator)
     def wrapper(self: "Version", other: Comparable) -> bool:
@@ -126,6 +126,9 @@ class Version:
         "_hash",
         "_str",
     )
+
+    _hash: int | None
+    _str: str | None
 
     #: The names of the different parts of a version
     NAMES: ClassVar[Tuple[str, ...]] = (
@@ -287,12 +290,12 @@ class Version:
 
     @classmethod
     def _from_parts(
-        cls: Type[T],
+        cls: type[T],
         major: int,
         minor: int,
         patch: int,
-        prerelease: Optional[str] = None,
-        build: Optional[str] = None,
+        prerelease: str | None = None,
+        build: str | None = None,
     ) -> T:
         """Construct from parts an internal caller already validated.
 
@@ -862,12 +865,12 @@ build='build.10')
         self._hash = result
         return result
 
-    def __getstate__(self) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+    def __getstate__(self) -> tuple[dict[str, Any] | None, dict[str, Any]]:
         # Defining __getstate__/__setstate__ makes pickle protocols 0-1
         # work (copyreg refuses __slots__ classes without them). The state
         # shape matches the default protocol>=2 shape, minus the lazy
         # caches, so older pickles keep loading unchanged.
-        slot_state: Dict[str, Any] = {}
+        slot_state: dict[str, Any] = {}
         for klass in type(self).__mro__:
             names = getattr(klass, "__slots__", ()) or ()
             if isinstance(names, str):
@@ -875,13 +878,11 @@ build='build.10')
             for name in names:
                 if name in ("_hash", "_str", "__dict__", "__weakref__"):
                     continue
-                try:
+                if hasattr(self, name):
                     slot_state[name] = getattr(self, name)
-                except AttributeError:
-                    pass
         return (getattr(self, "__dict__", None) or None, slot_state)
 
-    def __setstate__(self, state: Tuple[Optional[Dict[str, Any]], Dict[str, Any]]):
+    def __setstate__(self, state: tuple[dict[str, Any] | None, dict[str, Any]]):
         dict_state, slot_state = state
         if dict_state:
             self.__dict__.update(dict_state)
@@ -903,7 +904,7 @@ build='build.10')
         )
         return new
 
-    def __deepcopy__(self, memo: Dict[int, Any]) -> "Version":
+    def __deepcopy__(self, memo: dict[int, Any]) -> "Version":
         if type(self) is Version:
             return self
         from copy import deepcopy
@@ -1090,10 +1091,10 @@ prerelease='pre.2', build='build.4')
         # Regex-only check avoids constructing a throwaway Version.
         # Fall back to parse() when a subclass overrides it (its grammar
         # may differ) or when the optional native backend is active.
-        if (
-            _native_parse_parts is not None
-            or cls.parse.__func__ is not Version.parse.__func__
-        ):
+        parse_overridden = getattr(cls.parse, "__func__", None) is not getattr(
+            Version.parse, "__func__", None
+        )
+        if _native_parse_parts is not None or parse_overridden:
             try:
                 cls.parse(version)
                 return True
