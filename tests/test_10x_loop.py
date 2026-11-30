@@ -321,3 +321,52 @@ def test_next_version_always_greater_grid():
         for tok in ["rc", "alpha", "beta", "a", "0", "9", "x-y", "rc.x"]:
             v = Version(1, 2, 3, pre)
             assert v.next_version("prerelease", tok) > v, (pre, tok)
+
+
+# --- Round 2, Pass 12: split-based strict parse ------------------------------
+@pytest.mark.parametrize(
+    "text,valid",
+    [
+        ("1.0.0-x-y-z.-", True),
+        ("1.0.0-alpha+001", True),
+        ("1.2.3-01", False),
+        ("1.2.3-a..b", False),
+        ("1.2.3-a+b+c", False),
+        ("1.2.3-a_b", False),
+        ("01.2.3", False),
+        ("1.2.3-00", False),
+    ],
+)
+def test_split_parse_agrees_with_regex(text, valid):
+    # Grammar corpus: parse() verdicts must match the spec examples.
+    assert Version.is_valid(text) is valid
+    if valid:
+        assert str(Version.parse(text)) == text
+    else:
+        with pytest.raises(ValueError, match="not valid SemVer"):
+            Version.parse(text)
+
+
+def test_parse_with_overridden_regex_uses_named_groups():
+    import re
+
+    class CustomPattern(Version):
+        _REGEX = re.compile(
+            r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)"
+            r"(?:-(?P<prerelease>[0-9A-Za-z.-]+))?"
+            r"(?:\+(?P<build>[0-9A-Za-z.-]+))?\Z"
+        )
+
+    assert str(CustomPattern.parse("01.2.3-x+y")) == "1.2.3-x+y"
+
+
+# --- Round 2, Pass 13: dispatch-free rich comparisons ------------------------
+def test_rich_comparisons_all_operand_types():
+    v = Version.parse("1.0.0")
+    assert v < "2.0.0" and v <= "1.0.0" and v > "0.9.9" and v >= "1.0.0"
+    with pytest.warns(DeprecationWarning):
+        assert v == b"1.0.0"
+    with pytest.raises(ValueError, match="not valid SemVer"):
+        v < "junk"
+    assert v.__eq__(v) and not v.__ne__(v)
+    assert not (v < v) and (v <= v) and (v >= v) and not (v > v)

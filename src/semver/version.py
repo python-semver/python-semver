@@ -79,6 +79,10 @@ def _comparator(operator: Comparator) -> Comparator:
                 other = cls(**other) if isinstance(other, dict) else cls(*other)
             except (TypeError, ValueError):
                 return NotImplemented
+        elif isinstance(other, (str, bytes)):
+            # Convert here so the wrapped dunder always receives a
+            # Version and can skip compare()'s operand dispatch.
+            other = cls.parse(other)
         return operator(self, other)
 
     return wrapper
@@ -661,6 +665,10 @@ build='build.10')
                 f"but got {type(other)}"
             )
 
+        return self._compare_core(other)
+
+    def _compare_core(self, other: "Version") -> int:
+        """Compare against an already-constructed Version (no dispatch)."""
         # Slot-direct core comparison: no tuple allocation or slicing.
         if self._major != other._major:
             return -1 if self._major < other._major else 1
@@ -784,27 +792,27 @@ build='build.10')
 
     @_comparator
     def __eq__(self, other: Comparable) -> bool:  # type: ignore
-        return self.compare(other) == 0
+        return other is self or self._compare_core(other) == 0  # type: ignore[arg-type]
 
     @_comparator
     def __ne__(self, other: Comparable) -> bool:  # type: ignore
-        return self.compare(other) != 0
+        return other is not self and self._compare_core(other) != 0  # type: ignore[arg-type]
 
     @_comparator
     def __lt__(self, other: Comparable) -> bool:
-        return self.compare(other) < 0
+        return self._compare_core(other) < 0  # type: ignore[arg-type]
 
     @_comparator
     def __le__(self, other: Comparable) -> bool:
-        return self.compare(other) <= 0
+        return self._compare_core(other) <= 0  # type: ignore[arg-type]
 
     @_comparator
     def __gt__(self, other: Comparable) -> bool:
-        return self.compare(other) > 0
+        return self._compare_core(other) > 0  # type: ignore[arg-type]
 
     @_comparator
     def __ge__(self, other: Comparable) -> bool:
-        return self.compare(other) >= 0
+        return self._compare_core(other) >= 0  # type: ignore[arg-type]
 
     def __getitem__(
         self, index: Union[SupportsIndex, slice]
@@ -983,7 +991,7 @@ build='build.10')
             )
 
         possibilities = _MATCH_POSSIBILITIES[prefix]
-        cmp_res = self.compare(match_version)
+        cmp_res = self._compare_core(type(self).parse(match_version))
 
         return cmp_res in possibilities
 
