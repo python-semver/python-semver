@@ -4,10 +4,9 @@ Contains all deprecated functions.
 .. autofunction: deprecated
 """
 
-import inspect
+import sys
 import warnings
 from functools import partial, wraps
-from types import FrameType
 from typing import Type, Callable, Optional, cast
 
 from . import cli
@@ -45,38 +44,27 @@ def deprecated(
             category=category,
         )
 
+    # The warning text depends only on decoration-time arguments,
+    # so build it once instead of on every call.
+    qualname = cast(F, func).__qualname__
+    msg = f"Function 'semver.{qualname}' is deprecated. "
+    if version:
+        msg += f"Deprecated since version {version}. "
+    msg += (str(remove) if remove else "This function will be removed in semver 3.") + " "
+    if replace:
+        msg += f"Use {replace!r} instead."
+    else:
+        msg += f"Use the respective 'semver.Version.{qualname}' instead."
+
     @wraps(func)
     def wrapper(*args, **kwargs) -> Callable[..., F]:
-        msg_list = ["Function 'semver.{f}' is deprecated."]
-
-        if version:
-            msg_list.append("Deprecated since version {v}. ")
-
-        if not remove:
-            msg_list.append("This function will be removed in semver 3.")
-        else:
-            msg_list.append(str(remove))
-
-        if replace:
-            msg_list.append("Use {r!r} instead.")
-        else:
-            msg_list.append("Use the respective 'semver.Version.{r}' instead.")
-
-        f = cast(F, func).__qualname__
-        r = replace or f
-
-        frame = cast(FrameType, cast(FrameType, inspect.currentframe()).f_back)
-
-        msg = " ".join(msg_list)
+        frame = sys._getframe(1)
         warnings.warn_explicit(
-            msg.format(f=f, r=r, v=version),
+            msg,
             category=category,
-            filename=inspect.getfile(frame.f_code),
+            filename=frame.f_code.co_filename,
             lineno=frame.f_lineno,
         )
-        # As recommended in the Python documentation
-        # https://docs.python.org/3/library/inspect.html#the-interpreter-stack
-        # better remove the interpreter stack:
         del frame
         return func(*args, **kwargs)  # type: ignore
 
