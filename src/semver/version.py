@@ -46,23 +46,22 @@ T_cmp = TypeVar("T_cmp", tuple, str, int)
 
 def _comparator(operator: Comparator) -> Comparator:
     """Wrap a Version binary op method in a type-check."""
+    is_equality = getattr(operator, "__name__", None) in ("__eq__", "__ne__")
+    string_types = String.__args__  # type: ignore
+    types_by_cls: Dict[type, tuple] = {}
 
     @wraps(operator)
     def wrapper(self: "Version", other: Comparable) -> bool:
         cls = type(self)
-        comparable_types = (
-            cls,
-            dict,
-            tuple,
-            list,
-            *String.__args__,  # type: ignore
-        )
+        if isinstance(other, cls):
+            return operator(self, other)
+        comparable_types = types_by_cls.get(cls)
+        if comparable_types is None:
+            comparable_types = (cls, dict, tuple, list, *string_types)
+            types_by_cls[cls] = comparable_types
         if not isinstance(other, comparable_types):
             return NotImplemented
-        if (
-            getattr(operator, "__name__", None) in ("__eq__", "__ne__")
-            and isinstance(other, (str, bytes, tuple, list))
-        ):
+        if is_equality and isinstance(other, (str, bytes, tuple, list)):
             warnings.warn(
                 "Equality comparisons between Version and strings, tuples or lists "
                 "are deprecated and will be removed in semver 4; convert strings "

@@ -84,3 +84,18 @@ def test_prerelease_key_normalization_unchanged():
     # Unicode decimal digits keep numeric treatment, as before.
     assert Version(1, 0, 0, "\u0662") < Version(1, 0, 0, "10")
     assert Version(1, 0, 0, "a") > Version(1, 0, 0, "999")
+
+
+# --- Pass 4: _comparator caching -------------------------------------------
+def test_comparator_notimplemented_and_warning_unchanged():
+    v = Version.parse("1.0.0")
+    assert v.__eq__(123) is NotImplemented
+    assert v.__lt__(None) is NotImplemented
+    assert (v == 123) is False
+    with pytest.warns(DeprecationWarning):
+        assert (v == "1.0.0") is True
+    with pytest.warns(DeprecationWarning):
+        assert (v != "2.0.0") is True
+    # Repeated mixed-type comparisons exercise the cached-types path.
+    assert v < (2, 0, 0)
+    assert v == {"major": 1, "minor": 0, "patch": 0}
