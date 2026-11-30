@@ -1,6 +1,0 @@
-Speed up the pure-Python ``Version`` hot paths (construction, parsing,
-comparison, hashing, ``is_valid``, ``match``, and the ``bump_*`` methods)
-and make ``Version`` picklable with all pickle protocols. Pickles created
-by earlier versions continue to load. ``copy.copy`` and
-``copy.deepcopy`` of an exact ``Version`` now return the instance itself,
-reflecting its immutability.

@@ -1054,17 +1054,25 @@ prerelease='pre.2', build='build.4')
                 pass
 
         if optional_minor_and_patch:
-            match = cls._REGEX_OPTIONAL_MINOR_AND_PATCH.match(version)
+            pattern = cls._REGEX_OPTIONAL_MINOR_AND_PATCH
         else:
-            match = cls._REGEX.match(version)
+            pattern = cls._REGEX
+        match = pattern.match(version)
         if match is None:
             raise ValueError(f"{version} is not valid SemVer string")
 
         # Positional groups + int() here keep parse() on the __init__
         # fast path; the regex has already validated the digit strings.
-        major, minor, patch, prerelease, build = match.group(
-            "major", "minor", "patch", "prerelease", "build"
-        )
+        # Indexed groups are only safe for the default patterns (indices
+        # follow _REGEX_TEMPLATE); overridden patterns keep named groups.
+        if pattern is Version._REGEX or (
+            pattern is Version._REGEX_OPTIONAL_MINOR_AND_PATCH
+        ):
+            major, minor, patch, prerelease, build = match.group(1, 2, 3, 4, 5)
+        else:
+            major, minor, patch, prerelease, build = match.group(
+                "major", "minor", "patch", "prerelease", "build"
+            )
         return cls._from_parts(
             int(major),
             int(minor) if minor else 0,

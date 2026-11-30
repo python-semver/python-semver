@@ -1,4 +1,4 @@
-"""Invariant tests (round 2, pass 17): ordering, hashing, roundtrips.
+"""Invariant tests: ordering, hashing, roundtrips.
 
 Deterministic and dependency-free: a seeded RNG builds a pool of
 versions and the tests assert the contracts every caller relies on.

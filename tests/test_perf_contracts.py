@@ -1,6 +1,4 @@
-"""Regression tests added by the 10x betterment loop.
-
-Each pass that changes a hot path adds tests here proving the public
+"""Contract tests for the optimized hot paths, proving the public
 contract (values, errors, error types) is unchanged.
 """
 
@@ -24,7 +22,7 @@ class PickleWithStringSlot(Version):
     __slots__ = "only_slot"
 
 
-# --- Pass 1: __init__ fast path -------------------------------------------
+# --- __init__ fast path -------------------------------------------
 @pytest.mark.parametrize(
     "parts",
     [{"major": -1}, {"major": 1, "minor": -1}, {"major": 1, "patch": -1}],
@@ -57,7 +55,7 @@ def test_slow_path_negative_after_conversion():
         Version("-1")
 
 
-# --- Pass 2: parse() positional construction -------------------------------
+# --- parse() positional construction -------------------------------
 def test_parse_optional_minor_patch_unchanged():
     assert Version.parse("1", optional_minor_and_patch=True).to_tuple() == (
         1,
@@ -76,7 +74,7 @@ def test_parse_huge_numeric_part_unchanged():
         Version.parse("01.2.3")
 
 
-# --- Pass 3: slot-direct compare + lazy prerelease keys --------------------
+# --- slot-direct compare + lazy prerelease keys --------------------
 def test_spec_precedence_chain():
     # The ordering example from https://semver.org/#spec-item-11
     chain = [
@@ -101,7 +99,7 @@ def test_prerelease_key_normalization_unchanged():
     assert Version(1, 0, 0, "a") > Version(1, 0, 0, "999")
 
 
-# --- Pass 4: _comparator caching -------------------------------------------
+# --- _comparator caching -------------------------------------------
 def test_comparator_notimplemented_and_warning_unchanged():
     v = Version.parse("1.0.0")
     assert v.__eq__(123) is NotImplemented
@@ -116,7 +114,7 @@ def test_comparator_notimplemented_and_warning_unchanged():
     assert v == {"major": 1, "minor": 0, "patch": 0}
 
 
-# --- Pass 5: cached __hash__/__str__, explicit NAMES -----------------------
+# --- cached __hash__/__str__, explicit NAMES -----------------------
 def test_names_unchanged():
     assert Version.NAMES == ("major", "minor", "patch", "prerelease", "build")
 
@@ -146,7 +144,7 @@ def test_reinit_invalidates_caches():
     assert hash(v) == hash(Version(2, 0, 0))
 
 
-# --- Pass 6: regex-only is_valid + hoisted match table ---------------------
+# --- regex-only is_valid + hoisted match table ---------------------
 def test_is_valid_contract_unchanged():
     assert Version.is_valid("1.2.3-rc.1+b.2")
     assert Version.is_valid(b"1.2.3")
@@ -176,7 +174,7 @@ def test_match_operators_unchanged():
         v.match("~2.0.0")
 
 
-# --- Pass 7: internal _from_parts construction -----------------------------
+# --- internal _from_parts construction -----------------------------
 def test_bumps_use_custom_init_subclass():
     class Counting(Version):
         calls = 0
@@ -208,7 +206,7 @@ def test_from_parts_huge_values_fall_back():
     assert str(v.finalize_version()) == str(v)
 
 
-# --- Pass 8: pickling on all protocols ---------------------------------------
+# --- pickling on all protocols ---------------------------------------
 @pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
 def test_pickle_all_protocols(protocol):
     v = Version.parse("1.2.3-rc.1+b.5")
@@ -252,7 +250,7 @@ def test_pickle_subclass_with_dict_and_slots():
     assert pickle.loads(pickle.dumps(s, 0)).only_slot == 7
 
 
-# --- Pass 9: replace() fast path + next_version dispatch ---------------------
+# --- replace() fast path + next_version dispatch ---------------------
 def test_replace_contract_unchanged():
     v = Version.parse("1.2.3-rc.1+b.1")
     assert str(v.replace(patch=9)) == "1.2.9-rc.1+b.1"
@@ -277,7 +275,7 @@ def test_next_version_dispatch_unchanged():
     assert str(v.next_version("prerelease")) == "1.2.4-rc.1"
 
 
-# --- Pass 10: copy protocol for an immutable type ----------------------------
+# --- copy protocol for an immutable type ----------------------------
 def test_copy_of_exact_version_is_self():
     v = Version.parse("1.2.3-rc.1+b.1")
     assert copy.copy(v) is v
@@ -299,7 +297,7 @@ def test_copy_of_subclass_copies_state():
     assert copy.deepcopy(s).extra_slot is not s.extra_slot
 
 
-# --- Round 2, Pass 11: regex-free next_version -------------------------------
+# --- regex-free next_version -------------------------------
 @pytest.mark.parametrize(
     "start,token,expected",
     [
@@ -323,7 +321,7 @@ def test_next_version_always_greater_grid():
             assert v.next_version("prerelease", tok) > v, (pre, tok)
 
 
-# --- Round 2, Pass 12: split-based strict parse ------------------------------
+# --- split-based strict parse ------------------------------
 @pytest.mark.parametrize(
     "text,valid",
     [
@@ -360,7 +358,7 @@ def test_parse_with_overridden_regex_uses_named_groups():
     assert str(CustomPattern.parse("01.2.3-x+y")) == "1.2.3-x+y"
 
 
-# --- Round 2, Pass 13: dispatch-free rich comparisons ------------------------
+# --- dispatch-free rich comparisons ------------------------
 def test_rich_comparisons_all_operand_types():
     v = Version.parse("1.0.0")
     assert v < "2.0.0" and v <= "1.0.0" and v > "0.9.9" and v >= "1.0.0"
@@ -372,7 +370,7 @@ def test_rich_comparisons_all_operand_types():
     assert not (v < v) and (v <= v) and (v >= v) and not (v > v)
 
 
-# --- Round 2, Pass 14: slot-direct tuple/dict/getitem -----------------------
+# --- slot-direct tuple/dict/getitem -----------------------
 def test_slot_direct_accessors_unchanged():
     v = Version.parse("1.2.3-rc.1+b.5")
     assert v.to_tuple() == (1, 2, 3, "rc.1", "b.5")
