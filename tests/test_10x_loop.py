@@ -129,3 +129,33 @@ def test_reinit_invalidates_caches():
     v.__init__(2, 0, 0)
     assert str(v) == "2.0.0"
     assert hash(v) == hash(Version(2, 0, 0))
+
+
+# --- Pass 6: regex-only is_valid + hoisted match table ---------------------
+def test_is_valid_contract_unchanged():
+    assert Version.is_valid("1.2.3-rc.1+b.2")
+    assert Version.is_valid(b"1.2.3")
+    assert not Version.is_valid("1.2")
+    assert not Version.is_valid(b"\xff\xfe")
+    assert not Version.is_valid("1.2.3+" + "a" * 300)
+    with pytest.raises(TypeError):
+        Version.is_valid(123)
+
+
+def test_is_valid_uses_subclass_parse_override():
+    class VPrefixed(Version):
+        @classmethod
+        def parse(cls, version, optional_minor_and_patch=False):
+            return super().parse(version[1:], optional_minor_and_patch)
+
+    assert VPrefixed.is_valid("v1.2.3")
+    assert not VPrefixed.is_valid("vx.y.z")
+
+
+def test_match_operators_unchanged():
+    v = Version.parse("2.0.0")
+    assert v.match(">1.0.0") and v.match(">=2.0.0") and v.match("==2.0.0")
+    assert v.match("!=1.0.0") and v.match("<3.0.0") and v.match("<=2.0.0")
+    assert v.match("2.0.0")
+    with pytest.raises(ValueError):
+        v.match("~2.0.0")

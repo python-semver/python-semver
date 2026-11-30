@@ -88,6 +88,17 @@ def _cmp(a: T_cmp, b: T_cmp) -> int:
     return (a > b) - (a < b)
 
 
+#: For each match operator, the compare() results that satisfy it.
+_MATCH_POSSIBILITIES: Final = {
+    ">": (1,),
+    "<": (-1,),
+    "==": (0,),
+    "!=": (-1, 1),
+    ">=": (0, 1),
+    "<=": (-1, 0),
+}
+
+
 class Version:
     """
     A semver compatible version class.
@@ -858,16 +869,7 @@ build='build.10')
                 "You provided: %r" % match_expr
             )
 
-        possibilities_dict = {
-            ">": (1,),
-            "<": (-1,),
-            "==": (0,),
-            "!=": (-1, 1),
-            ">=": (0, 1),
-            "<=": (-1, 0),
-        }
-
-        possibilities = possibilities_dict[prefix]
+        possibilities = _MATCH_POSSIBILITIES[prefix]
         cmp_res = self.compare(match_version)
 
         return cmp_res in possibilities
@@ -979,11 +981,28 @@ prerelease='pre.2', build='build.4')
         :return: True if the version string is a valid semver version, False
                  otherwise.
         """
-        try:
-            cls.parse(version)
-            return True
-        except ValueError:
+        # Regex-only check avoids constructing a throwaway Version.
+        # Fall back to parse() when a subclass overrides it (its grammar
+        # may differ) or when the optional native backend is active.
+        if (
+            _native_parse_parts is not None
+            or cls.parse.__func__ is not Version.parse.__func__
+        ):
+            try:
+                cls.parse(version)
+                return True
+            except ValueError:
+                return False
+        if isinstance(version, bytes):
+            try:
+                version = version.decode("UTF-8")
+            except UnicodeDecodeError:
+                return False
+        elif not isinstance(version, str):
+            raise TypeError("not expecting type '%s'" % type(version))
+        if len(version) > cls.MAX_LENGTH:
             return False
+        return cls._REGEX.match(version) is not None
 
     def is_compatible(self, other: "Version") -> bool:
         """
