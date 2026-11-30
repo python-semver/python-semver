@@ -4,9 +4,23 @@ Each pass that changes a hot path adds tests here proving the public
 contract (values, errors, error types) is unchanged.
 """
 
+import pickle
+
 import pytest
 
 from semver import Version
+
+
+class PickleWithExtraSlot(Version):
+    __slots__ = ("extra_slot",)
+
+
+class PickleWithDict(Version):
+    pass
+
+
+class PickleWithStringSlot(Version):
+    __slots__ = "only_slot"
 
 
 # --- Pass 1: __init__ fast path -------------------------------------------
@@ -191,3 +205,47 @@ def test_from_parts_huge_values_fall_back():
     v = Version.parse("9" * 100 + ".0.0")
     assert v.bump_minor().minor == 1
     assert str(v.finalize_version()) == str(v)
+
+
+# --- Pass 8: pickling on all protocols ---------------------------------------
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
+def test_pickle_all_protocols(protocol):
+    v = Version.parse("1.2.3-rc.1+b.5")
+    loaded = pickle.loads(pickle.dumps(v, protocol))
+    assert loaded == v
+    assert str(loaded) == "1.2.3-rc.1+b.5"
+    assert hash(loaded) == hash(v)
+
+
+def test_unpickle_legacy_state_shape():
+    # State as produced before __getstate__ existed (protocol >= 2).
+    v = object.__new__(Version)
+    v.__setstate__(
+        (
+            None,
+            {
+                "_major": 3,
+                "_minor": 2,
+                "_patch": 1,
+                "_prerelease": "rc.1",
+                "_build": None,
+            },
+        )
+    )
+    assert str(v) == "3.2.1-rc.1"
+
+
+def test_pickle_subclass_with_dict_and_slots():
+    v = PickleWithExtraSlot(1, 2, 3)
+    loaded = pickle.loads(pickle.dumps(v, 0))  # extra_slot unset: skipped
+    assert str(loaded) == "1.2.3"
+    v.extra_slot = "x"
+    assert pickle.loads(pickle.dumps(v, 2)).extra_slot == "x"
+
+    w = PickleWithDict(1, 0, 0)
+    w.note = "hi"
+    assert pickle.loads(pickle.dumps(w, 0)).note == "hi"
+
+    s = PickleWithStringSlot(1, 0, 0)
+    s.only_slot = 7
+    assert pickle.loads(pickle.dumps(s, 0)).only_slot == 7

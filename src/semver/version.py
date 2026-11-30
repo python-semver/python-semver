@@ -6,6 +6,7 @@ import unicodedata
 import warnings
 from functools import wraps
 from typing import (
+    Any,
     Callable,
     ClassVar,
     Collection,
@@ -856,6 +857,34 @@ build='build.10')
         result = hash((self.major, self.minor, self.patch, prerelease))
         self._hash = result
         return result
+
+    def __getstate__(self) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+        # Defining __getstate__/__setstate__ makes pickle protocols 0-1
+        # work (copyreg refuses __slots__ classes without them). The state
+        # shape matches the default protocol>=2 shape, minus the lazy
+        # caches, so older pickles keep loading unchanged.
+        slot_state: Dict[str, Any] = {}
+        for klass in type(self).__mro__:
+            names = getattr(klass, "__slots__", ()) or ()
+            if isinstance(names, str):
+                names = (names,)
+            for name in names:
+                if name in ("_hash", "_str", "__dict__", "__weakref__"):
+                    continue
+                try:
+                    slot_state[name] = getattr(self, name)
+                except AttributeError:
+                    pass
+        return (getattr(self, "__dict__", None) or None, slot_state)
+
+    def __setstate__(self, state: Tuple[Optional[Dict[str, Any]], Dict[str, Any]]):
+        dict_state, slot_state = state
+        if dict_state:
+            self.__dict__.update(dict_state)
+        for name, value in slot_state.items():
+            setattr(self, name, value)
+        self._hash = None
+        self._str = None
 
     def finalize_version(self) -> "Version":
         """
