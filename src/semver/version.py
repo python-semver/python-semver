@@ -724,7 +724,11 @@ build='build.10')
 
         # Only check the main parts:
         if part in cls.NAMES[:3]:
-            return getattr(version, "bump_" + part)()
+            if part == "major":
+                return version.bump_major()
+            if part == "minor":
+                return version.bump_minor()
+            return version.bump_patch()
         else:
             if version.prerelease and prerelease_token:
                 prerelease_token = str(prerelease_token)
@@ -1019,19 +1023,28 @@ prerelease='pre.2', build='build.4')
           the changed parts
         :raises TypeError: if ``parts`` contain invalid keys
         """
-        version = self.to_dict()
-        version.update(parts)
-        try:
-            return type(self)(**version)  # type: ignore
-        except TypeError:
-            unknownkeys = set(parts) - set(self.to_dict())
-            if not unknownkeys:
-                raise
-            error = "replace() got %d unexpected keyword argument(s): %s" % (
-                len(unknownkeys),
-                ", ".join(unknownkeys),
+        cls = type(self)
+        # Fixed part names (to_dict keys), independent of cls.NAMES.
+        unknownkeys = set(parts) - {"major", "minor", "patch", "prerelease", "build"}
+        if unknownkeys:
+            raise TypeError(
+                "replace() got %d unexpected keyword argument(s): %s"
+                % (len(unknownkeys), ", ".join(unknownkeys))
             )
-            raise TypeError(error)
+        major = parts.get("major", self._major)
+        minor = parts.get("minor", self._minor)
+        patch = parts.get("patch", self._patch)
+        prerelease = parts.get("prerelease", self._prerelease)
+        build = parts.get("build", self._build)
+        if (
+            type(major) is int
+            and type(minor) is int
+            and type(patch) is int
+            and (prerelease is None or type(prerelease) is str)
+            and (build is None or type(build) is str)
+        ):
+            return cls._from_parts(major, minor, patch, prerelease, build)  # type: ignore[arg-type]
+        return cls(major, minor, patch, prerelease, build)  # type: ignore[arg-type]
 
     @classmethod
     def is_valid(cls, version: String) -> bool:

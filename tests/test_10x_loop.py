@@ -249,3 +249,28 @@ def test_pickle_subclass_with_dict_and_slots():
     s = PickleWithStringSlot(1, 0, 0)
     s.only_slot = 7
     assert pickle.loads(pickle.dumps(s, 0)).only_slot == 7
+
+
+# --- Pass 9: replace() fast path + next_version dispatch ---------------------
+def test_replace_contract_unchanged():
+    v = Version.parse("1.2.3-rc.1+b.1")
+    assert str(v.replace(patch=9)) == "1.2.9-rc.1+b.1"
+    assert str(v.replace(prerelease=5)) == "1.2.3-5+b.1"
+    assert str(v.replace(major="4")) == "4.2.3-rc.1+b.1"
+    assert str(v.replace()) == str(v)
+    with pytest.raises(ValueError, match="is negative"):
+        v.replace(major=-1)
+    with pytest.raises(
+        TypeError, match=r"replace\(\) got 1 unexpected keyword argument"
+    ):
+        v.replace(unknown=1)
+    with pytest.raises(TypeError):
+        v.replace(major=object())
+
+
+def test_next_version_dispatch_unchanged():
+    v = Version.parse("1.2.3")
+    assert v.next_version("major") == v.bump_major()
+    assert v.next_version("minor") == v.bump_minor()
+    assert v.next_version("patch") == v.bump_patch()
+    assert str(v.next_version("prerelease")) == "1.2.4-rc.1"
