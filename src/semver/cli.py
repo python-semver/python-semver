@@ -17,6 +17,14 @@ from typing import cast, List, Optional
 from .version import Version
 from .__about__ import __version__
 
+_BUMP_METHODS = {
+    "major": Version.bump_major,
+    "minor": Version.bump_minor,
+    "patch": Version.bump_patch,
+    "prerelease": Version.bump_prerelease,
+    "build": Version.bump_build,
+}
+
 
 def cmd_bump(args: argparse.Namespace) -> str:
     """
@@ -28,22 +36,13 @@ def cmd_bump(args: argparse.Namespace) -> str:
     :param args: The parsed arguments
     :return: the new, bumped version
     """
-    maptable = {
-        "major": "bump_major",
-        "minor": "bump_minor",
-        "patch": "bump_patch",
-        "prerelease": "bump_prerelease",
-        "build": "bump_build",
-    }
     if args.bump is None:
         # When bump is called without arguments,
         # print the help and exit
         args.parser.parse_args(["bump", "-h"])
 
     ver = Version.parse(args.version)
-    # get the respective method and call it
-    func = getattr(ver, maptable[cast(str, args.bump)])
-    return str(func())
+    return str(_BUMP_METHODS[cast(str, args.bump)](ver))
 
 
 def cmd_check(args: argparse.Namespace) -> None:
@@ -68,7 +67,7 @@ def cmd_compare(args: argparse.Namespace) -> str:
     :param args: The parsed arguments
     """
     ver1 = Version.parse(args.version1)
-    return str(ver1.compare(args.version2))
+    return str(ver1._compare_core(Version.parse(args.version2)))
 
 
 def cmd_nextver(args: argparse.Namespace) -> str:
