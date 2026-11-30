@@ -890,6 +890,33 @@ build='build.10')
         self._hash = None
         self._str = None
 
+    def __copy__(self) -> "Version":
+        # Version is immutable, so an exact Version copies to itself.
+        # Subclasses may add mutable state; copy their full state.
+        if type(self) is Version:
+            return self
+        cls = type(self)
+        new = object.__new__(cls)
+        dict_state, slot_state = self.__getstate__()
+        new.__setstate__(
+            (dict(dict_state) if dict_state else None, dict(slot_state))
+        )
+        return new
+
+    def __deepcopy__(self, memo: Dict[int, Any]) -> "Version":
+        if type(self) is Version:
+            return self
+        from copy import deepcopy
+
+        cls = type(self)
+        new = object.__new__(cls)
+        memo[id(self)] = new
+        dict_state, slot_state = self.__getstate__()
+        new.__setstate__(
+            (deepcopy(dict_state, memo), deepcopy(slot_state, memo))
+        )
+        return new
+
     def finalize_version(self) -> "Version":
         """
         Remove any prerelease and build metadata from the version.

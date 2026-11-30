@@ -4,6 +4,7 @@ Each pass that changes a hot path adds tests here proving the public
 contract (values, errors, error types) is unchanged.
 """
 
+import copy
 import pickle
 
 import pytest
@@ -274,3 +275,25 @@ def test_next_version_dispatch_unchanged():
     assert v.next_version("minor") == v.bump_minor()
     assert v.next_version("patch") == v.bump_patch()
     assert str(v.next_version("prerelease")) == "1.2.4-rc.1"
+
+
+# --- Pass 10: copy protocol for an immutable type ----------------------------
+def test_copy_of_exact_version_is_self():
+    v = Version.parse("1.2.3-rc.1+b.1")
+    assert copy.copy(v) is v
+    assert copy.deepcopy(v) is v
+
+
+def test_copy_of_subclass_copies_state():
+    w = PickleWithDict(1, 0, 0)
+    w.note = ["a"]
+    shallow = copy.copy(w)
+    assert shallow is not w and shallow == w and shallow.note is w.note
+    deep = copy.deepcopy(w)
+    assert deep is not w and deep == w and deep.note == w.note
+    assert deep.note is not w.note
+
+    s = PickleWithExtraSlot(1, 0, 0)
+    s.extra_slot = ["b"]
+    assert copy.copy(s).extra_slot is s.extra_slot
+    assert copy.deepcopy(s).extra_slot is not s.extra_slot
