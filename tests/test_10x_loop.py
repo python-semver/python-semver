@@ -370,3 +370,19 @@ def test_rich_comparisons_all_operand_types():
         v < "junk"
     assert v.__eq__(v) and not v.__ne__(v)
     assert not (v < v) and (v <= v) and (v >= v) and not (v > v)
+
+
+# --- Round 2, Pass 14: slot-direct tuple/dict/getitem -----------------------
+def test_slot_direct_accessors_unchanged():
+    v = Version.parse("1.2.3-rc.1+b.5")
+    assert v.to_tuple() == (1, 2, 3, "rc.1", "b.5")
+    assert list(v.to_dict()) == ["major", "minor", "patch", "prerelease", "build"]
+    assert [v[i] for i in range(5)] == [1, 2, 3, "rc.1", "b.5"]
+    assert v[True] == 2
+    assert v[1:3] == (2, 3)
+    with pytest.raises(IndexError):
+        Version(1, 2, 3)[3]
+    with pytest.raises(IndexError):
+        v[-1]
+    with pytest.raises(IndexError):
+        v[9]

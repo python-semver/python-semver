@@ -79,7 +79,7 @@ def _comparator(operator: Comparator) -> Comparator:
                 other = cls(**other) if isinstance(other, dict) else cls(*other)
             except (TypeError, ValueError):
                 return NotImplemented
-        elif isinstance(other, (str, bytes)):
+        if isinstance(other, (str, bytes)):
             # Convert here so the wrapped dunder always receives a
             # Version and can skip compare()'s operand dispatch.
             other = cls.parse(other)
@@ -441,7 +441,7 @@ class Version:
         >>> semver.Version(5, 3, 1).to_tuple()
         (5, 3, 1, None, None)
         """
-        return (self.major, self.minor, self.patch, self.prerelease, self.build)
+        return (self._major, self._minor, self._patch, self._prerelease, self._build)
 
     def to_dict(self) -> VersionDict:
         """
@@ -457,13 +457,13 @@ class Version:
         >>> semver.Version(3, 2, 1).to_dict()
         {'major': 3, 'minor': 2, 'patch': 1, 'prerelease': None, 'build': None}
         """
-        return dict(
-            major=self.major,
-            minor=self.minor,
-            patch=self.patch,
-            prerelease=self.prerelease,
-            build=self.build,
-        )
+        return {
+            "major": self._major,
+            "minor": self._minor,
+            "patch": self._patch,
+            "prerelease": self._prerelease,
+            "build": self._build,
+        }
 
     def __iter__(self) -> VersionIterator:
         """Return iter(self)."""
@@ -833,6 +833,19 @@ build='build.10')
         >>> ver[0], ver[1], ver[2]
         (3, 4, 5)
         """
+        if type(index) is int:
+            if index < 0:
+                raise IndexError("Version index cannot be negative")
+            values = (
+                self._major,
+                self._minor,
+                self._patch,
+                self._prerelease,
+                self._build,
+            )
+            if index >= 5 or values[index] is None:
+                raise IndexError("Version part undefined")
+            return values[index]
         if isinstance(index, slice):
             start = None if index.start is None else operator.index(index.start)
             stop = None if index.stop is None else operator.index(index.stop)

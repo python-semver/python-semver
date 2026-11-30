@@ -30,6 +30,9 @@ CASES = [
     ("is_valid", "Version.is_valid('1.2.3-rc.1+b.2')", 20000),
     ("next_version", "V1.next_version('prerelease')", 10000),
     ("replace", "V1.replace(patch=9)", 20000),
+    ("to_tuple", "V1.to_tuple()", 50000),
+    ("getitem", "V1[2]", 50000),
+    ("repr", "repr(V1)", 20000),
 ]
 
 def main() -> None:
