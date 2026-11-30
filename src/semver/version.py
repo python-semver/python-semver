@@ -285,6 +285,41 @@ class Version:
         self._str = None
 
     @classmethod
+    def _from_parts(
+        cls: Type[T],
+        major: int,
+        minor: int,
+        patch: int,
+        prerelease: Optional[str] = None,
+        build: Optional[str] = None,
+    ) -> T:
+        """Construct from parts an internal caller already validated.
+
+        Falls back to the full __init__ validation whenever the fast
+        construction cannot prove the result valid: a subclass with a
+        custom __init__, a non-default MAX_LENGTH, or parts near the
+        length limit (where a bump may legitimately overflow it).
+        """
+        if (
+            cls.__init__ is Version.__init__  # type: ignore[misc]
+            and cls.MAX_LENGTH == 255
+            and 0 <= major < 1_000_000_000
+            and 0 <= minor < 1_000_000_000
+            and 0 <= patch < 1_000_000_000
+            and len(prerelease or "") + len(build or "") <= 220
+        ):
+            self = object.__new__(cls)
+            self._major = major
+            self._minor = minor
+            self._patch = patch
+            self._prerelease = prerelease
+            self._build = build
+            self._hash = None
+            self._str = None
+            return self
+        return cls(major, minor, patch, prerelease, build)
+
+    @classmethod
     def _validate_identifiers(
         cls, value: str, pattern: Pattern[str], what: str
     ) -> None:
@@ -475,7 +510,7 @@ class Version:
         Version(major=4, minor=0, patch=0, prerelease=None, build=None)
         """
         cls = type(self)
-        return cls(self._major + 1)
+        return cls._from_parts(self._major + 1, 0, 0)
 
     def bump_minor(self) -> "Version":
         """
@@ -489,7 +524,7 @@ class Version:
         Version(major=3, minor=5, patch=0, prerelease=None, build=None)
         """
         cls = type(self)
-        return cls(self._major, self._minor + 1)
+        return cls._from_parts(self._major, self._minor + 1, 0)
 
     def bump_patch(self) -> "Version":
         """
@@ -503,7 +538,7 @@ class Version:
         Version(major=3, minor=4, patch=6, prerelease=None, build=None)
         """
         cls = type(self)
-        return cls(self._major, self._minor, self._patch + 1)
+        return cls._from_parts(self._major, self._minor, self._patch + 1)
 
     def bump_prerelease(
         self,
@@ -554,7 +589,7 @@ class Version:
                 )
                 prerelease = token + ".1"
 
-        return cls(self._major, self._minor, patch, prerelease)
+        return cls._from_parts(self._major, self._minor, patch, prerelease)
 
     def bump_build(self, token: Optional[str] = "build") -> "Version":
         """
@@ -590,7 +625,9 @@ build='build.10')
             # unchanged. Raise it nevertheless by appending ".0",
             # analogous to _increment_prerelease (see :gh:`460`).
             build += ".0"
-        return cls(self._major, self._minor, self._patch, self._prerelease, build)
+        return cls._from_parts(
+            self._major, self._minor, self._patch, self._prerelease, build
+        )
 
     def compare(self, other: Comparable) -> int:
         """
@@ -830,7 +867,7 @@ build='build.10')
         '1.2.3'
         """
         cls = type(self)
-        return cls(self.major, self.minor, self.patch)
+        return cls._from_parts(self._major, self._minor, self._patch)
 
     def match(self, match_expr: str) -> bool:
         """
@@ -931,7 +968,7 @@ prerelease='pre.2', build='build.4')
         major, minor, patch, prerelease, build = match.group(
             "major", "minor", "patch", "prerelease", "build"
         )
-        return cls(
+        return cls._from_parts(
             int(major),
             int(minor) if minor else 0,
             int(patch) if patch else 0,

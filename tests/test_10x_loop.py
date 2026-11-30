@@ -159,3 +159,35 @@ def test_match_operators_unchanged():
     assert v.match("2.0.0")
     with pytest.raises(ValueError):
         v.match("~2.0.0")
+
+
+# --- Pass 7: internal _from_parts construction -----------------------------
+def test_bumps_use_custom_init_subclass():
+    class Counting(Version):
+        calls = 0
+
+        def __init__(self, *args, **kwargs):
+            type(self).calls += 1
+            super().__init__(*args, **kwargs)
+
+    v = Counting(1, 2, 3)
+    Counting.calls = 0
+    assert str(v.bump_patch()) == "1.2.4"
+    assert Counting.calls == 1
+    assert str(Counting.parse("1.2.3")) == "1.2.3"
+    assert Counting.calls == 2
+
+
+def test_bump_at_max_length_still_raises():
+    v = Version(1, 0, 0, "a" * 249)
+    assert len(str(v)) == Version.MAX_LENGTH
+    with pytest.raises(ValueError, match="maximum length"):
+        v.bump_prerelease()
+    with pytest.raises(ValueError, match="maximum length"):
+        v.bump_build()
+
+
+def test_from_parts_huge_values_fall_back():
+    v = Version.parse("9" * 100 + ".0.0")
+    assert v.bump_minor().minor == 1
+    assert str(v.finalize_version()) == str(v)
