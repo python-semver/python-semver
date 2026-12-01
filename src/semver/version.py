@@ -928,6 +928,7 @@ prerelease='pre.2', build='build.4')
         if self.major != other.major or self.minor > other.minor:
             return False
 
+        # All major-0 versions should be incompatible with anything but itself
         if self.major == 0 and (self.minor != other.minor or self.patch != other.patch):
             return False
 
