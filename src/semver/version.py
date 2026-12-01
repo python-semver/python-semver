@@ -905,15 +905,11 @@ prerelease='pre.2', build='build.4')
         """
         Check if current version is compatible with other version.
 
-        The result is True, if either of the following is true:
-
-        * both versions are equal, or
-        * both majors are equal and higher than 0. Same for both minors.
-          Both pre-releases are equal, or
-        * both majors are equal and higher than 0. The minor of b's
-          minor version is higher then a's. Both pre-releases are equal.
-
-        The algorithm does *not* check patches.
+        Major-zero versions must have the same precedence. For a nonzero
+        major version, the major parts must match and the other minor part
+        must be at least as high. Prereleases are compared by precedence.
+        Build metadata is ignored, and patch versions matter only for major
+        zero.
 
         .. versionadded:: 3.0.0
 
@@ -929,14 +925,16 @@ prerelease='pre.2', build='build.4')
         if not isinstance(other, Version):
             raise TypeError(f"Expected a Version type but got {type(other)}")
 
+        if self.major != other.major or self.minor > other.minor:
+            return False
+
         # All major-0 versions should be incompatible with anything but itself
-        if (0 == self.major == other.major) and (self[:4] != other[:4]):
+        if self.major == 0 and (self.minor != other.minor or self.patch != other.patch):
             return False
 
         return (
-            (self.major == other.major)
-            and (other.minor >= self.minor)
-            and (self.prerelease == other.prerelease)
+            self.prerelease == other.prerelease
+            or self._nat_cmp(self.prerelease, other.prerelease) == 0
         )
 
 
