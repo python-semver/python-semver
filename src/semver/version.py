@@ -4,7 +4,9 @@ import operator
 import re
 import unicodedata
 import warnings
+from decimal import Decimal
 from functools import wraps
+from numbers import Real
 from typing import (
     Any,
     Callable,
@@ -184,12 +186,17 @@ class Version:
                 raise ValueError(length_error)
 
         # Build a dictionary of the arguments except prerelease and build
-        version_parts = {"major": int(major), "minor": int(minor), "patch": int(patch)}
+        original_parts = {"major": major, "minor": minor, "patch": patch}
+        version_parts = {name: int(value) for name, value in original_parts.items()}
 
         # Custom __int__ methods can return huge integers, so check the converted
         # values too before rendering them for the combined-length calculation.
         for name, value in version_parts.items():
-            if value < 0:
+            original = original_parts[name]
+            # int() truncates negative fractions between -1 and 0 to zero.
+            if value < 0 or (
+                value == 0 and isinstance(original, (Real, Decimal)) and original < 0
+            ):
                 raise ValueError(
                     f"{name!r} is negative. A version can only be positive."
                 )
