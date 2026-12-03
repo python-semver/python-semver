@@ -131,6 +131,13 @@ def test_should_be_able_to_use_integers_as_prerelease_build():
     assert Version(1, 2, 3, 4, 5) == Version(1, 2, 3, "4", "5")
 
 
+def test_should_be_able_to_use_bytes_as_prerelease_build():
+    v = Version(1, 2, 3, b"rc.1", b"build.4")
+    assert v.prerelease == "rc.1"
+    assert v.build == "build.4"
+    assert str(v) == "1.2.3-rc.1+build.4"
+
+
 def test_should_versioninfo_isvalid():
     assert Version.is_valid("1.0.0") is True
     assert Version.is_valid("foo") is False
