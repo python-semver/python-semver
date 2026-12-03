@@ -1,0 +1,4 @@
+Negative fractional numeric parts such as ``-0.5`` passed to the
+:class:`~semver.version.Version` constructor now raise ``ValueError``
+before the lossy ``int()`` conversion instead of being silently
+truncated to zero.

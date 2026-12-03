@@ -83,6 +83,28 @@ def test_should_not_allow_negative_numbers(ver):
         Version(**ver)
 
 
+@pytest.mark.parametrize(
+    "ver",
+    [
+        {"major": -0.5},
+        {"major": 1, "minor": -0.5},
+        {"major": 1, "minor": 2, "patch": -0.9},
+        {"major": -1.5},
+        {"major": 1, "minor": -2.5, "patch": 3},
+    ],
+)
+def test_should_not_allow_negative_fractional_numbers(ver):
+    with pytest.raises(ValueError, match=".* is negative. .*"):
+        Version(**ver)
+
+
+@pytest.mark.parametrize("part", ["major", "minor", "patch"])
+def test_should_still_allow_positive_fractional_numbers(part):
+    parts = {"major": 1, part: 2.9}
+    version = Version(**parts)
+    assert getattr(version, part) == 2
+
+
 def test_should_versioninfo_to_dict(version):
     resultdict = version.to_dict()
     assert isinstance(resultdict, dict), "Got type from to_dict"

@@ -183,6 +183,19 @@ class Version:
             ):
                 raise ValueError(length_error)
 
+        # int() truncates toward zero, so a negative fractional input such
+        # as -0.5 would pass the post-conversion check as 0. Reject negative
+        # numeric input before the lossy conversion.
+        for name, value in (("major", major), ("minor", minor), ("patch", patch)):
+            try:
+                is_negative = value < 0  # type: ignore[operator]
+            except TypeError:
+                is_negative = False
+            if is_negative:
+                raise ValueError(
+                    f"{name!r} is negative. A version can only be positive."
+                )
+
         # Build a dictionary of the arguments except prerelease and build
         version_parts = {"major": int(major), "minor": int(minor), "patch": int(patch)}
 
