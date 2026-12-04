@@ -40,9 +40,14 @@ def test_version_info_should_be_accessed_with_index(version, index, expected):
         ("1.2.3-rc.0", slice(0, 4), (1, 2, 3, "rc.0")),
         ("1.2.3-rc.0", slice(0, 3), (1, 2, 3)),
         ("1.2.3-rc.0", slice(0, 2), (1, 2)),
-        ("1.2.3", slice(0, 10), (1, 2, 3)),
         ("1.2.3", slice(0, 3), (1, 2, 3)),
         ("1.2.3", slice(0, 2), (1, 2)),
+        # Over-long slices clamp like normal slices and succeed when
+        # every selected position is defined
+        ("1.2.3-rc.0+build.0", slice(0, 10), (1, 2, 3, "rc.0", "build.0")),
+        # Stepped slices only inspect the positions actually selected
+        ("1.2.3", slice(0, 4, 2), (1, 3)),
+        ("1.2.3-rc.0", slice(0, 4, 2), (1, 3)),
         # Special cases
         ("1.2.3-rc.0+build.0", slice(3), (1, 2, 3)),
         ("1.2.3-rc.0+build.0", slice(0, 5, 2), (1, 3, "build.0")),
@@ -71,6 +76,17 @@ def test_version_info_should_be_accessed_with_slice_object(
         ("1.2.3-rc.0", slice(5, 6)),
         ("1.2.3-rc.0", 6),
         ("1.2.3-rc.0", slice(6, 7)),
+        # Slices selecting any undefined position raise, even when
+        # clamping or stepping leaves some defined positions selected
+        ("1.2.3", slice(0, 4)),
+        ("1.2.3", slice(0, 5)),
+        ("1.2.3", slice(0, 10)),
+        ("1.2.3", slice(3, 5)),
+        ("1.2.3", slice(0, 5, 2)),
+        ("1.2.3", slice(4, 0, -2)),
+        ("1.2.3-rc.0", slice(0, 5)),
+        ("1.2.3-rc.0", slice(4, 5)),
+        ("1.2.3-rc.0", slice(3, 5)),
     ],
 )
 def test_version_info_should_throw_index_error(version, index):
