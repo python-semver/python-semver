@@ -44,14 +44,14 @@ A :class:`~semver.version.Version` instance can be created in different ways:
     >>> Version(**d)
     Version(major=3, minor=4, patch=5, prerelease='pre.2', build='build.4')
 
-  Keep in mind, the ``major``, ``minor``, ``patch`` parts has to
-  be positive integers or strings, otherwise a :py:exc:`python:ValueError` is raised:
+  Use non-negative integers or their string representations for ``major``,
+  ``minor``, and ``patch``. A negative value raises :py:exc:`python:ValueError`:
 
       >>> d = {'major': -3, 'minor': 4, 'patch': 5,  'prerelease': 'pre.2', 'build': 'build.4'}
       >>> Version(**d)
       Traceback (most recent call last):
       ...
-      ValueError: 'major' is negative. A version can only be positive.
+      ValueError: 'major' is negative. Version numbers must be non-negative.
 
   As a minimum requirement, your dictionary needs at least the ``major``
   key, others can be omitted. You get a :py:exc:`python:TypeError` if your

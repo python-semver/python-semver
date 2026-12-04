@@ -1,0 +1,2 @@
+Negative fractional numeric version parts now raise :exc:`ValueError` instead of
+being silently truncated to zero.

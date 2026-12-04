@@ -184,14 +184,24 @@ class Version:
                 raise ValueError(length_error)
 
         # Build a dictionary of the arguments except prerelease and build
-        version_parts = {"major": int(major), "minor": int(minor), "patch": int(patch)}
+        original_parts = {"major": major, "minor": minor, "patch": patch}
+        version_parts = {name: int(value) for name, value in original_parts.items()}
 
         # Custom __int__ methods can return huge integers, so check the converted
         # values too before rendering them for the combined-length calculation.
         for name, value in version_parts.items():
-            if value < 0:
+            original = original_parts[name]
+            is_negative = value < 0
+            # For built-in integers and integer strings, int() preserves the sign.
+            # Other inputs can lose it, e.g. int(-0.5) is zero.
+            if not is_negative and type(original) not in (int, str, bytes):
+                try:
+                    is_negative = original < 0  # type: ignore[operator]
+                except TypeError:
+                    is_negative = False  # SupportsInt does not require ordering.
+            if is_negative:
                 raise ValueError(
-                    f"{name!r} is negative. A version can only be positive."
+                    f"{name!r} is negative. Version numbers must be non-negative."
                 )
             if value >= numeric_limit:
                 raise ValueError(length_error)
