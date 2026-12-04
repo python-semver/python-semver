@@ -4,9 +4,7 @@ import operator
 import re
 import unicodedata
 import warnings
-from decimal import Decimal
 from functools import wraps
-from numbers import Real
 from typing import (
     Any,
     Callable,
@@ -193,12 +191,17 @@ class Version:
         # values too before rendering them for the combined-length calculation.
         for name, value in version_parts.items():
             original = original_parts[name]
-            # int() truncates negative fractions between -1 and 0 to zero.
-            if value < 0 or (
-                value == 0 and isinstance(original, (Real, Decimal)) and original < 0
-            ):
+            is_negative = value < 0
+            # For built-in integers and integer strings, int() preserves the sign.
+            # Other inputs can lose it, e.g. int(-0.5) is zero.
+            if not is_negative and type(original) not in (int, str, bytes):
+                try:
+                    is_negative = original < 0  # type: ignore[operator]
+                except TypeError:
+                    is_negative = False  # SupportsInt does not require ordering.
+            if is_negative:
                 raise ValueError(
-                    f"{name!r} is negative. A version can only be positive."
+                    f"{name!r} is negative. Version numbers must be non-negative."
                 )
             if value >= numeric_limit:
                 raise ValueError(length_error)
