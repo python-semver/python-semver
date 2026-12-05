@@ -47,23 +47,22 @@ T_cmp = TypeVar("T_cmp", tuple, str, int)
 
 def _comparator(operator: Comparator) -> Comparator:
     """Wrap a Version binary op method in a type-check."""
+    is_equality = getattr(operator, "__name__", None) in ("__eq__", "__ne__")
+    string_types = String.__args__  # type: ignore
+    types_by_cls: dict[type, tuple] = {}
 
     @wraps(operator)
     def wrapper(self: "Version", other: Comparable) -> bool:
         cls = type(self)
-        comparable_types = (
-            cls,
-            dict,
-            tuple,
-            list,
-            *String.__args__,  # type: ignore
-        )
+        if isinstance(other, cls):
+            return operator(self, other)
+        comparable_types = types_by_cls.get(cls)
+        if comparable_types is None:
+            comparable_types = (cls, dict, tuple, list, *string_types)
+            types_by_cls[cls] = comparable_types
         if not isinstance(other, comparable_types):
             return NotImplemented
-        if (
-            getattr(operator, "__name__", None) in ("__eq__", "__ne__")
-            and isinstance(other, (str, bytes, tuple, list))
-        ):
+        if is_equality and isinstance(other, (str, bytes, tuple, list)):
             warnings.warn(
                 "Equality comparisons between Version and strings, tuples or lists "
                 "are deprecated and will be removed in semver 4; convert strings "
@@ -80,6 +79,10 @@ def _comparator(operator: Comparator) -> Comparator:
                 other = cls(**other) if isinstance(other, dict) else cls(*other)
             except (TypeError, ValueError):
                 return NotImplemented
+        if isinstance(other, (str, bytes)):
+            # Convert here so the wrapped dunder always receives a
+            # Version and can skip compare()'s operand dispatch.
+            other = cls.parse(other)
         return operator(self, other)
 
     return wrapper
@@ -88,6 +91,17 @@ def _comparator(operator: Comparator) -> Comparator:
 def _cmp(a: T_cmp, b: T_cmp) -> int:
     """Return negative if a<b, zero if a==b, positive if a>b."""
     return (a > b) - (a < b)
+
+
+#: For each match operator, the compare() results that satisfy it.
+_MATCH_POSSIBILITIES: Final = {
+    ">": (1,),
+    "<": (-1,),
+    "==": (0,),
+    "!=": (-1, 1),
+    ">=": (0, 1),
+    "<=": (-1, 0),
+}
 
 
 class Version:
@@ -106,10 +120,28 @@ class Version:
         :attr:`MAX_LENGTH`
     """
 
-    __slots__ = ("_major", "_minor", "_patch", "_prerelease", "_build")
+    # _hash/_str are lazy caches (Version is immutable), not version parts.
+    __slots__ = (
+        "_major",
+        "_minor",
+        "_patch",
+        "_prerelease",
+        "_build",
+        "_hash",
+        "_str",
+    )
+
+    _hash: int | None
+    _str: str | None
 
     #: The names of the different parts of a version
-    NAMES: ClassVar[Tuple[str, ...]] = tuple([item[1:] for item in __slots__])
+    NAMES: ClassVar[Tuple[str, ...]] = (
+        "major",
+        "minor",
+        "patch",
+        "prerelease",
+        "build",
+    )
 
     MAX_LENGTH: Final[int] = 255 
 
@@ -168,6 +200,50 @@ class Version:
         prerelease: Optional[Union[String, int]] = None,
         build: Optional[Union[String, int]] = None,
     ):
+        # Fast path for the common case of plain ints and short strings.
+        # The bounds below are provably within MAX_LENGTH (at most
+        # 27 digits + 2 dots + 220 metadata chars + 2 separators = 251),
+        # so the general length machinery underneath can be skipped.
+        # Every other input keeps the exact original validation.
+        if (
+            self.MAX_LENGTH == 255
+            and type(major) is int
+            and type(minor) is int
+            and type(patch) is int
+            and (prerelease is None or type(prerelease) is str)
+            and (build is None or type(build) is str)
+            and len(prerelease or "") <= 255
+            and len(build or "") <= 255
+            and -1_000_000_000 < major < 1_000_000_000
+            and -1_000_000_000 < minor < 1_000_000_000
+            and -1_000_000_000 < patch < 1_000_000_000
+        ):
+            if major < 0:
+                raise ValueError(
+                    "'major' is negative. A version can only be positive."
+                )
+            if minor < 0:
+                raise ValueError(
+                    "'minor' is negative. A version can only be positive."
+                )
+            if patch < 0:
+                raise ValueError(
+                    "'patch' is negative. A version can only be positive."
+                )
+            if (
+                major < 1_000_000_000
+                and minor < 1_000_000_000
+                and patch < 1_000_000_000
+                and len(prerelease or "") + len(build or "") <= 220
+            ):
+                self._major = major
+                self._minor = minor
+                self._patch = patch
+                self._prerelease = prerelease
+                self._build = build
+                self._hash = None
+                self._str = None
+                return
         length_error = (
             f"Version string exceeds maximum length of {self.MAX_LENGTH} characters"
         )
@@ -223,6 +299,43 @@ class Version:
         self._patch = version_parts["patch"]
         self._prerelease = prerelease
         self._build = build
+        self._hash = None
+        self._str = None
+
+    @classmethod
+    def _from_parts(
+        cls: type[T],
+        major: int,
+        minor: int,
+        patch: int,
+        prerelease: str | None = None,
+        build: str | None = None,
+    ) -> T:
+        """Construct from parts an internal caller already validated.
+
+        Falls back to the full __init__ validation whenever the fast
+        construction cannot prove the result valid: a subclass with a
+        custom __init__, a non-default MAX_LENGTH, or parts near the
+        length limit (where a bump may legitimately overflow it).
+        """
+        if (
+            cls.__init__ is Version.__init__  # type: ignore[misc]
+            and cls.MAX_LENGTH == 255
+            and 0 <= major < 1_000_000_000
+            and 0 <= minor < 1_000_000_000
+            and 0 <= patch < 1_000_000_000
+            and len(prerelease or "") + len(build or "") <= 220
+        ):
+            self = object.__new__(cls)
+            self._major = major
+            self._minor = minor
+            self._patch = patch
+            self._prerelease = prerelease
+            self._build = build
+            self._hash = None
+            self._str = None
+            return self
+        return cls(major, minor, patch, prerelease, build)
 
     @classmethod
     def _validate_identifiers(
@@ -248,10 +361,13 @@ class Version:
 
     @staticmethod
     def _prerelease_key(identifier: str) -> tuple[int, int, str]:
-        if not identifier.isdecimal():
-            return (1, 0, identifier)
-
-        if not identifier.isascii():
+        if identifier.isascii():
+            # For ASCII, isdigit() and isdecimal() agree (only 0-9).
+            if not identifier.isdigit():
+                return (1, 0, identifier)
+        else:
+            if not identifier.isdecimal():
+                return (1, 0, identifier)
             identifier = "".join(
                 str(unicodedata.decimal(character)) for character in identifier
             )
@@ -263,11 +379,15 @@ class Version:
 
     @classmethod
     def _nat_cmp(cls, a: Optional[str], b: Optional[str]) -> int:
-        a_parts = [cls._prerelease_key(x) for x in (a or "").split(".")]
-        b_parts = [cls._prerelease_key(x) for x in (b or "").split(".")]
+        # Compute identifier keys lazily: most comparisons are decided
+        # by the first differing identifier.
+        a_parts = (a or "").split(".")
+        b_parts = (b or "").split(".")
 
         for sub_a, sub_b in zip(a_parts, b_parts):
-            cmp_result = _cmp(sub_a, sub_b)
+            cmp_result = _cmp(
+                cls._prerelease_key(sub_a), cls._prerelease_key(sub_b)
+            )
             if cmp_result != 0:
                 return cmp_result
 
@@ -331,7 +451,7 @@ class Version:
         >>> semver.Version(5, 3, 1).to_tuple()
         (5, 3, 1, None, None)
         """
-        return (self.major, self.minor, self.patch, self.prerelease, self.build)
+        return (self._major, self._minor, self._patch, self._prerelease, self._build)
 
     def to_dict(self) -> VersionDict:
         """
@@ -347,13 +467,13 @@ class Version:
         >>> semver.Version(3, 2, 1).to_dict()
         {'major': 3, 'minor': 2, 'patch': 1, 'prerelease': None, 'build': None}
         """
-        return dict(
-            major=self.major,
-            minor=self.minor,
-            patch=self.patch,
-            prerelease=self.prerelease,
-            build=self.build,
-        )
+        return {
+            "major": self._major,
+            "minor": self._minor,
+            "patch": self._patch,
+            "prerelease": self._prerelease,
+            "build": self._build,
+        }
 
     def __iter__(self) -> VersionIterator:
         """Return iter(self)."""
@@ -408,7 +528,7 @@ class Version:
         Version(major=4, minor=0, patch=0, prerelease=None, build=None)
         """
         cls = type(self)
-        return cls(self._major + 1)
+        return cls._from_parts(self._major + 1, 0, 0)
 
     def bump_minor(self) -> "Version":
         """
@@ -422,7 +542,7 @@ class Version:
         Version(major=3, minor=5, patch=0, prerelease=None, build=None)
         """
         cls = type(self)
-        return cls(self._major, self._minor + 1)
+        return cls._from_parts(self._major, self._minor + 1, 0)
 
     def bump_patch(self) -> "Version":
         """
@@ -436,7 +556,7 @@ class Version:
         Version(major=3, minor=4, patch=6, prerelease=None, build=None)
         """
         cls = type(self)
-        return cls(self._major, self._minor, self._patch + 1)
+        return cls._from_parts(self._major, self._minor, self._patch + 1)
 
     def bump_prerelease(
         self,
@@ -487,7 +607,7 @@ class Version:
                 )
                 prerelease = token + ".1"
 
-        return cls(self._major, self._minor, patch, prerelease)
+        return cls._from_parts(self._major, self._minor, patch, prerelease)
 
     def bump_build(self, token: Optional[str] = "build") -> "Version":
         """
@@ -523,7 +643,9 @@ build='build.10')
             # unchanged. Raise it nevertheless by appending ".0",
             # analogous to _increment_prerelease (see :gh:`460`).
             build += ".0"
-        return cls(self._major, self._minor, self._patch, self._prerelease, build)
+        return cls._from_parts(
+            self._major, self._minor, self._patch, self._prerelease, build
+        )
 
     def compare(self, other: Comparable) -> int:
         """
@@ -553,13 +675,19 @@ build='build.10')
                 f"but got {type(other)}"
             )
 
-        v1 = self.to_tuple()[:3]
-        v2 = other.to_tuple()[:3]
-        x = _cmp(v1, v2)
-        if x:
-            return x
+        return self._compare_core(other)
 
-        rc1, rc2 = self.prerelease, other.prerelease
+    def _compare_core(self, other: "Version") -> int:
+        """Compare against an already-constructed Version (no dispatch)."""
+        # Slot-direct core comparison: no tuple allocation or slicing.
+        if self._major != other._major:
+            return -1 if self._major < other._major else 1
+        if self._minor != other._minor:
+            return -1 if self._minor < other._minor else 1
+        if self._patch != other._patch:
+            return -1 if self._patch < other._patch else 1
+
+        rc1, rc2 = self._prerelease, other._prerelease
         if rc1 == rc2:
             return 0
         if not rc1:
@@ -608,74 +736,93 @@ build='build.10')
                 f"Invalid part. Expected one of {validparts}, but got {part!r}"
             )
         version = self
-        if version.prerelease and (
+        prerelease = version._prerelease
+        if prerelease and (
             part == "patch"
-            or (part == "minor" and version.patch == 0)
-            or (part == "major" and version.minor == version.patch == 0)
+            or (part == "minor" and version._patch == 0)
+            or (part == "major" and version._minor == version._patch == 0)
         ):
             return version.replace(prerelease=None, build=None)
 
         # Only check the main parts:
         if part in cls.NAMES[:3]:
-            return getattr(version, "bump_" + part)()
+            if part == "major":
+                return version.bump_major()
+            if part == "minor":
+                return version.bump_minor()
+            return version.bump_patch()
         else:
-            if version.prerelease and prerelease_token:
+            if prerelease and prerelease_token:
                 prerelease_token = str(prerelease_token)
                 cls._validate_identifiers(
                     prerelease_token,
                     cls._PRERELEASE_IDENTIFIER,
                     "prerelease token",
                 )
-                # Handle old-style prereleases like "rc3" (no dot separator)
-                match = re.fullmatch(
-                    rf"{re.escape(prerelease_token)}(\d+)", version.prerelease
-                )
-                if match:
-                    num = int(match.group(1))
-                    candidate = version.replace(
-                        prerelease=f"{prerelease_token}{num + 1}", build=None
-                    )
-                    if candidate > version:
-                        return candidate
-                    return candidate.bump_patch().replace(
-                        prerelease=candidate.prerelease
+                # Handle old-style prereleases like "rc3" (no dot separator).
+                # Plain suffix arithmetic replaces a per-call regex compile:
+                # digits increment numerically, so the candidate is greater
+                # exactly when the digit count is unchanged (9 -> 10 would
+                # sort backwards under lexical identifier comparison).
+                if prerelease.startswith(prerelease_token) and (
+                    suffix := prerelease[len(prerelease_token) :]
+                ).isdigit():
+                    num = int(suffix)
+                    new_prerelease = f"{prerelease_token}{num + 1}"
+                    if len(str(num + 1)) == len(suffix):
+                        return version.replace(
+                            prerelease=new_prerelease, build=None
+                        )
+                    return cls._from_parts(
+                        version._major,
+                        version._minor,
+                        version._patch + 1,
+                        new_prerelease,
                     )
 
                 if not (
-                    version.prerelease == prerelease_token
-                    or version.prerelease.startswith(prerelease_token + ".")
+                    prerelease == prerelease_token
+                    or prerelease.startswith(prerelease_token + ".")
                 ):
-                    candidate = version.replace(
-                        prerelease=f"{prerelease_token}.1", build=None
+                    new_prerelease = f"{prerelease_token}.1"
+                    # Greater iff the new first identifier sorts after the
+                    # old one (digit handling identical to _prerelease_key).
+                    old_first = prerelease.split(".", 1)[0]
+                    cand_first = prerelease_token.split(".", 1)[0]
+                    first_cmp = _cmp(
+                        cls._prerelease_key(cand_first),
+                        cls._prerelease_key(old_first),
                     )
-                    if candidate > version:
-                        return candidate
+                    if first_cmp > 0 or cand_first == old_first:
+                        return version.replace(
+                            prerelease=new_prerelease, build=None
+                        )
                     return version.bump_patch().bump_prerelease(prerelease_token)
             return version.bump_prerelease(prerelease_token, bump_when_empty=True)
 
     @_comparator
     def __eq__(self, other: Comparable) -> bool:  # type: ignore
-        return self.compare(other) == 0
+        return other is self or self._compare_core(other) == 0  # type: ignore[arg-type]
 
     @_comparator
     def __ne__(self, other: Comparable) -> bool:  # type: ignore
-        return self.compare(other) != 0
+        return other is not self and self._compare_core(other) != 0  # type: ignore[arg-type]
 
     @_comparator
     def __lt__(self, other: Comparable) -> bool:
-        return self.compare(other) < 0
+        return self._compare_core(other) < 0  # type: ignore[arg-type]
 
     @_comparator
     def __le__(self, other: Comparable) -> bool:
-        return self.compare(other) <= 0
+        return self._compare_core(other) <= 0  # type: ignore[arg-type]
 
     @_comparator
     def __gt__(self, other: Comparable) -> bool:
-        return self.compare(other) > 0
+        return self._compare_core(other) > 0  # type: ignore[arg-type]
 
     @_comparator
     def __ge__(self, other: Comparable) -> bool:
-        return self.compare(other) >= 0
+        return self._compare_core(other) >= 0  # type: ignore[arg-type]
 
     def __getitem__(
         self, index: Union[SupportsIndex, slice]
@@ -696,6 +843,19 @@ build='build.10')
         >>> ver[0], ver[1], ver[2]
         (3, 4, 5)
         """
+        if type(index) is int:
+            if index < 0:
+                raise IndexError("Version index cannot be negative")
+            values = (
+                self._major,
+                self._minor,
+                self._patch,
+                self._prerelease,
+                self._build,
+            )
+            if index >= 5 or values[index] is None:
+                raise IndexError("Version part undefined")
+            return values[index]
         if isinstance(index, slice):
             start = None if index.start is None else operator.index(index.start)
             stop = None if index.stop is None else operator.index(index.stop)
@@ -723,14 +883,23 @@ build='build.10')
         return "%s(%s)" % (type(self).__name__, s)
 
     def __str__(self) -> str:
+        # getattr default also covers instances unpickled from pickles
+        # created before the cache slots existed.
+        cached = getattr(self, "_str", None)
+        if cached is not None:
+            return cached
         version = "%d.%d.%d" % (self.major, self.minor, self.patch)
         if self.prerelease:
             version += "-%s" % self.prerelease
         if self.build:
             version += "+%s" % self.build
+        self._str = version
         return version
 
     def __hash__(self) -> int:
+        cached = getattr(self, "_hash", None)
+        if cached is not None:
+            return cached
         # Normalize the prerelease with the same key used for comparison so
         # that versions comparing equal (e.g. "007" and "7") hash equal.
         prerelease = (
@@ -738,7 +907,62 @@ build='build.10')
             if self.prerelease
             else ()
         )
-        return hash((self.major, self.minor, self.patch, prerelease))
+        result = hash((self.major, self.minor, self.patch, prerelease))
+        self._hash = result
+        return result
+
+    def __getstate__(self) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+        # Defining __getstate__/__setstate__ makes pickle protocols 0-1
+        # work (copyreg refuses __slots__ classes without them). The state
+        # shape matches the default protocol>=2 shape, minus the lazy
+        # caches, so older pickles keep loading unchanged.
+        slot_state: dict[str, Any] = {}
+        for klass in type(self).__mro__:
+            names = getattr(klass, "__slots__", ()) or ()
+            if isinstance(names, str):
+                names = (names,)
+            for name in names:
+                if name in ("_hash", "_str", "__dict__", "__weakref__"):
+                    continue
+                if hasattr(self, name):
+                    slot_state[name] = getattr(self, name)
+        return (getattr(self, "__dict__", None) or None, slot_state)
+
+    def __setstate__(self, state: tuple[dict[str, Any] | None, dict[str, Any]]):
+        dict_state, slot_state = state
+        if dict_state:
+            self.__dict__.update(dict_state)
+        for name, value in slot_state.items():
+            setattr(self, name, value)
+        self._hash = None
+        self._str = None
+
+    def __copy__(self) -> "Version":
+        # Version is immutable, so an exact Version copies to itself.
+        # Subclasses may add mutable state; copy their full state.
+        if type(self) is Version:
+            return self
+        cls = type(self)
+        new = object.__new__(cls)
+        dict_state, slot_state = self.__getstate__()
+        new.__setstate__(
+            (dict(dict_state) if dict_state else None, dict(slot_state))
+        )
+        return new
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> "Version":
+        if type(self) is Version:
+            return self
+        from copy import deepcopy
+
+        cls = type(self)
+        new = object.__new__(cls)
+        memo[id(self)] = new
+        dict_state, slot_state = self.__getstate__()
+        new.__setstate__(
+            (deepcopy(dict_state, memo), deepcopy(slot_state, memo))
+        )
+        return new
 
     def finalize_version(self) -> "Version":
         """
@@ -750,7 +974,7 @@ build='build.10')
         '1.2.3'
         """
         cls = type(self)
-        return cls(self.major, self.minor, self.patch)
+        return cls._from_parts(self._major, self._minor, self._patch)
 
     def match(self, match_expr: str) -> bool:
         """
@@ -789,17 +1013,8 @@ build='build.10')
                 "You provided: %r" % match_expr
             )
 
-        possibilities_dict = {
-            ">": (1,),
-            "<": (-1,),
-            "==": (0,),
-            "!=": (-1, 1),
-            ">=": (0, 1),
-            "<=": (-1, 0),
-        }
-
-        possibilities = possibilities_dict[prefix]
-        cmp_res = self.compare(match_version)
+        possibilities = _MATCH_POSSIBILITIES[prefix]
+        cmp_res = self._compare_core(type(self).parse(match_version))
 
         return cmp_res in possibilities
 
@@ -849,19 +1064,32 @@ prerelease='pre.2', build='build.4')
                 pass
 
         if optional_minor_and_patch:
-            match = cls._REGEX_OPTIONAL_MINOR_AND_PATCH.match(version)
+            pattern = cls._REGEX_OPTIONAL_MINOR_AND_PATCH
         else:
-            match = cls._REGEX.match(version)
+            pattern = cls._REGEX
+        match = pattern.match(version)
         if match is None:
             raise ValueError(f"{version} is not valid SemVer string")
 
-        matched_version_parts: Dict[str, Any] = match.groupdict()
-        if not matched_version_parts["minor"]:
-            matched_version_parts["minor"] = 0
-        if not matched_version_parts["patch"]:
-            matched_version_parts["patch"] = 0
-
-        return cls(**matched_version_parts)
+        # Positional groups + int() here keep parse() on the __init__
+        # fast path; the regex has already validated the digit strings.
+        # Indexed groups are only safe for the default patterns (indices
+        # follow _REGEX_TEMPLATE); overridden patterns keep named groups.
+        if pattern is Version._REGEX or (
+            pattern is Version._REGEX_OPTIONAL_MINOR_AND_PATCH
+        ):
+            major, minor, patch, prerelease, build = match.group(1, 2, 3, 4, 5)
+        else:
+            major, minor, patch, prerelease, build = match.group(
+                "major", "minor", "patch", "prerelease", "build"
+            )
+        return cls._from_parts(
+            int(major),
+            int(minor) if minor else 0,
+            int(patch) if patch else 0,
+            prerelease,
+            build,
+        )
 
     def replace(self, **parts: Union[int, Optional[str]]) -> "Version":
         """
@@ -877,19 +1105,28 @@ prerelease='pre.2', build='build.4')
           the changed parts
         :raises TypeError: if ``parts`` contain invalid keys
         """
-        version = self.to_dict()
-        version.update(parts)
-        try:
-            return type(self)(**version)  # type: ignore
-        except TypeError:
-            unknownkeys = set(parts) - set(self.to_dict())
-            if not unknownkeys:
-                raise
-            error = "replace() got %d unexpected keyword argument(s): %s" % (
-                len(unknownkeys),
-                ", ".join(unknownkeys),
+        cls = type(self)
+        # Fixed part names (to_dict keys), independent of cls.NAMES.
+        unknownkeys = set(parts) - {"major", "minor", "patch", "prerelease", "build"}
+        if unknownkeys:
+            raise TypeError(
+                "replace() got %d unexpected keyword argument(s): %s"
+                % (len(unknownkeys), ", ".join(unknownkeys))
             )
-            raise TypeError(error)
+        major = parts.get("major", self._major)
+        minor = parts.get("minor", self._minor)
+        patch = parts.get("patch", self._patch)
+        prerelease = parts.get("prerelease", self._prerelease)
+        build = parts.get("build", self._build)
+        if (
+            type(major) is int
+            and type(minor) is int
+            and type(patch) is int
+            and (prerelease is None or type(prerelease) is str)
+            and (build is None or type(build) is str)
+        ):
+            return cls._from_parts(major, minor, patch, prerelease, build)  # type: ignore[arg-type]
+        return cls(major, minor, patch, prerelease, build)  # type: ignore[arg-type]
 
     @classmethod
     def is_valid(cls, version: String) -> bool:
@@ -905,11 +1142,28 @@ prerelease='pre.2', build='build.4')
         :return: True if the version string is a valid semver version, False
                  otherwise.
         """
-        try:
-            cls.parse(version)
-            return True
-        except ValueError:
+        # Regex-only check avoids constructing a throwaway Version.
+        # Fall back to parse() when a subclass overrides it (its grammar
+        # may differ) or when the optional native backend is active.
+        parse_overridden = getattr(cls.parse, "__func__", None) is not getattr(
+            Version.parse, "__func__", None
+        )
+        if _native_parse_parts is not None or parse_overridden:
+            try:
+                cls.parse(version)
+                return True
+            except ValueError:
+                return False
+        if isinstance(version, bytes):
+            try:
+                version = version.decode("UTF-8")
+            except UnicodeDecodeError:
+                return False
+        elif not isinstance(version, str):
+            raise TypeError("not expecting type '%s'" % type(version))
+        if len(version) > cls.MAX_LENGTH:
             return False
+        return cls._REGEX.match(version) is not None
 
     def is_compatible(self, other: "Version") -> bool:
         """
