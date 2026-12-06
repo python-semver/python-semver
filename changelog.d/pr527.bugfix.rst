@@ -1,1 +1,0 @@
-:meth:`~semver.version.Version.is_compatible()` now uses the same prerelease precedence rules as version comparison.

@@ -104,14 +104,24 @@ class Version:
     :param build: an optional build string
     :raises ValueError: if a numeric part is negative or the version exceeds
         :attr:`MAX_LENGTH`
+
+    .. versionchanged:: 3.2.1
+
+       Negative fractional numeric version parts now raise
+       :exc:`ValueError` instead of being silently truncated to zero.
     """
 
     __slots__ = ("_major", "_minor", "_patch", "_prerelease", "_build")
 
     #: The names of the different parts of a version
     NAMES: ClassVar[Tuple[str, ...]] = tuple([item[1:] for item in __slots__])
+    """The names of the different parts of a version."""
 
-    MAX_LENGTH: Final[int] = 255 
+    MAX_LENGTH: Final[int] = 255
+    """Maximum length of characters of a version input string.
+
+       .. versionadded:: 3.1.3
+    """
 
     #: Regex for number in a build
     _LAST_NUMBER: ClassVar[Pattern[str]] = re.compile(r"(\d+)")
@@ -575,6 +585,13 @@ build='build.10')
 
         .. versionadded:: 2.10.0
 
+        .. versionchanged:: 3.1.1
+
+           Drop the build metadata when incrementing an old-style prerelease
+           without a dot separator (for example rc3). Previously ``1.2.3-rc3+build.5``
+           became ``1.2.3-rc4+build.5`` while ``1.2.3-rc.3+build.5``
+           became ``1.2.3-rc.4``.
+
         This function is taking prereleases into account.
         The "major", "minor", and "patch" raises the respective parts like
         the ``bump_*`` functions. The real difference is using the
@@ -731,6 +748,18 @@ build='build.10')
         return version
 
     def __hash__(self) -> int:
+        """
+        Compute a hash value for the version.
+
+        Versions that compare equal will have the same hash value.
+
+        :return: the hash value of the version
+
+        .. versionchanged:: 3.1.3
+
+           Equal numeric prerelease identifiers (e.g. "007" and "7")
+           now hash equally, fixing set and dict behavior.
+        """
         # Normalize the prerelease with the same key used for comparison so
         # that versions comparing equal (e.g. "007" and "7") hash equal.
         prerelease = (
@@ -816,6 +845,10 @@ build='build.10')
         .. versionchanged:: 3.0.0
            Added optional parameter ``optional_minor_and_patch`` to allow
            optional minor and patch parts.
+        .. versionchanged:: 3.1.0
+           Rejected non-ASCII digits and trailing newlines in version strings.
+        .. versionchanged:: 3.1.3
+           Rejected version strings longer than :attr:`MAX_LENGTH`.
 
         :param version: version string, at most :attr:`MAX_LENGTH` characters
         :param optional_minor_and_patch: if set to true, the version string to parse \
@@ -922,6 +955,10 @@ prerelease='pre.2', build='build.4')
         zero.
 
         .. versionadded:: 3.0.0
+
+        .. versionchanged:: 3.2.1
+
+           Uses the same prerelease precedence rules as version comparison.
 
         :param other: the version to check for compatibility
         :return: True, if ``other`` is compatible with the old version,
