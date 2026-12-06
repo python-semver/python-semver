@@ -18,6 +18,37 @@ This section covers the changes between major version 2 and version 3.
 
 .. towncrier release notes start
 
+
+Version 3.2.1
+=============
+
+:Released: 2026-12-06
+:Maintainer: Tom Schraitle
+
+
+Bug Fixes
+---------
+
+* :pr:`490`: The ``tox -e docs`` command now uses the available system ``make`` executable
+  instead of resolving the unrelated PyPI ``make`` package through ``uvx``.
+
+* :pr:`527`: :meth:`~semver.version.Version.is_compatible()` now uses the same prerelease precedence rules as version comparison.
+
+* :pr:`537`: Type checkers now preserve the concrete subclass of ``Version`` after
+  ``bump_*``, ``next_version()``, ``replace()``, and ``finalize_version()``.
+
+* :gh:`531`: Negative fractional numeric version parts now raise :py:exc:`ValueError` instead of
+  being silently truncated to zero.
+
+
+Improved Documentation
+----------------------
+
+* :pr:`525`: Updated the contributor test guide to use supported Python environments and
+  current linting commands.
+
+----
+
 Version 3.2.0
 =============
 
@@ -54,7 +85,7 @@ Security
 Bug Fixes
 ---------
 
-* :gh:`515`: Fix :meth:`Version.__hash__` so that versions which compare equal now produce
+* :gh:`515`: Fix :meth:`~semver.version.Version.__hash__` so that versions which compare equal now produce
   equal hashes. A numeric prerelease identifier with leading zeros (for example
   ``"007"``) compares equal to its normalized form (``"7"``), but previously
   hashed differently, which broke ``set`` and ``dict`` behavior.
@@ -93,7 +124,7 @@ Deprecations
 Trivial Changes
 ---------------
 
-* :gh:`511`: :meth:`Version.compare` now returns early when both prerelease parts are equal,
+* :gh:`511`: :meth:`~semver.version.Version.compare` now returns early when both prerelease parts are equal,
   or when only one version has a prerelease. This makes comparisons and sorting faster.
 
 ----
@@ -108,24 +139,24 @@ Version 3.1.1
 Bug Fixes
 ---------
 
-* :pr:`483`: Fix :meth:`~semver.Version.bump_prerelease` and :meth:`~semver.Version.bump_build` to raise a :class:`ValueError` when the ``token`` argument is not a valid dot-separated SemVer identifier (for example ``build+meta`` or ``rc.``). Previously such tokens were concatenated unchecked, producing version strings that :meth:`~semver.Version.parse` itself would reject.
+* :pr:`483`: Fix :meth:`~semver.version.Version.bump_prerelease` and :meth:`~semver.version.Version.bump_build` to raise a :class:`ValueError` when the ``token`` argument is not a valid dot-separated SemVer identifier (for example ``build+meta`` or ``rc.``). Previously such tokens were concatenated unchecked, producing version strings that :meth:`~semver.Version.parse` itself would reject.
 
-* :pr:`486`: Fix :meth:`~semver.Version.next_version` to drop the build metadata when incrementing an old-style prerelease without a dot separator (for example ``rc3``). Previously ``1.2.3-rc3+build.5`` became ``1.2.3-rc4+build.5`` while ``1.2.3-rc.3+build.5`` became ``1.2.3-rc.4``.
+* :pr:`486`: Fix :meth:`~semver.version.Version.next_version` to drop the build metadata when incrementing an old-style prerelease without a dot separator (for example ``rc3``). Previously ``1.2.3-rc3+build.5`` became ``1.2.3-rc4+build.5`` while ``1.2.3-rc.3+build.5`` became ``1.2.3-rc.4``.
 
-* :pr:`489`: ``Version.next_version`` now validates used prerelease tokens and matches token
+* :pr:`489`: :meth:`~semver.version.Version.next_version` now validates used prerelease tokens and matches token
   families literally. Invalid tokens raise ``ValueError``. Dotted prefixes advance
   correctly while existing qualifier chains and legacy counters are preserved.
 
-* :pr:`495`: The type annotation of ``Version.is_valid()`` now includes its existing support for UTF-8 encoded byte strings.
+* :pr:`495`: The type annotation of :meth:`~semver.version.Version.is_valid` now includes its existing support for UTF-8 encoded byte strings.
 
-* :pr:`501`: ``Version.replace()`` now preserves the original constructor ``TypeError``
+* :pr:`501`: :meth:`~semver.version.Version.replace` now preserves the original constructor ``TypeError``
   when an existing version component receives an invalid value, rather than
   reporting zero unexpected keyword arguments.
 
 * :pr:`508`: ``Version`` subscripts now accept objects implementing ``__index__`` and raise
   ``TypeError`` for invalid key types.
 
-* :gh:`484`: Fix :meth:`~semver.Version.next_version` to correctly increment old-style prerelease versions without a dot separator (for example ``rc3``). Previously, calling ``next_version("prerelease")`` on such versions would reset the prerelease number to 1 instead of incrementing it.
+* :gh:`484`: Fix :meth:`~semver.version.Version.next_version` to correctly increment old-style prerelease versions without a dot separator (for example ``rc3``). Previously, calling ``next_version("prerelease")`` on such versions would reset the prerelease number to 1 instead of incrementing it.
 
 * :gh:`487`: Comparing versions with long numeric prerelease identifiers no longer raises
   ``ValueError`` because of Python's integer string conversion limit.
@@ -146,7 +177,7 @@ Bug Fixes
 Trivial Changes
 ---------------
 
-* :pr:`502`: Add tests for six behaviours that mutation testing showed were not covered: :func:`match()` at the boundary version, build metadata in :func:`is_compatible()`, numeric-only prereleases in :func:`bump_prerelease()`, the :command:`pysemver` return code for an invalid version, and the :func:`deprecated()` messages.
+* :pr:`502`: Add tests for six behaviours that mutation testing showed were not covered: :meth:`~semver.version.Version.match` at the boundary version, build metadata in :meth:`~semver.version.Version.is_compatible`, numeric-only prereleases in :meth:`~semver.version.Version.bump_prerelease`, the :command:`pysemver` return code for an invalid version, and the :func:`~semver._deprecated.deprecated()` messages.
 
 
 ----
@@ -161,7 +192,7 @@ Version 3.1.0
 Bug Fixes
 ---------
 
-* :pr:`478`: ``Version.parse()`` and ``Version.is_valid()`` now reject non-ASCII digits and
+* :pr:`478`: :meth:`~semver.version.Version.parse` and :meth:`~semver.version.Version.is_valid` now reject non-ASCII digits and
   trailing newlines, in accordance with the SemVer grammar. Optional minor and
   patch parsing applies the same character restrictions.
 
