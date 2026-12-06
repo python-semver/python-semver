@@ -396,7 +396,7 @@ class Version:
             string = string[: max(end - len(next_), start)] + next_ + string[end:]
         return string
 
-    def bump_major(self) -> "Version":
+    def bump_major(self: T) -> T:
         """
         Raise the major part of the version, return a new object but leave self
         untouched.
@@ -410,7 +410,7 @@ class Version:
         cls = type(self)
         return cls(self._major + 1)
 
-    def bump_minor(self) -> "Version":
+    def bump_minor(self: T) -> T:
         """
         Raise the minor part of the version, return a new object but leave self
         untouched.
@@ -424,7 +424,7 @@ class Version:
         cls = type(self)
         return cls(self._major, self._minor + 1)
 
-    def bump_patch(self) -> "Version":
+    def bump_patch(self: T) -> T:
         """
         Raise the patch part of the version, return a new object but leave self
         untouched.
@@ -439,10 +439,10 @@ class Version:
         return cls(self._major, self._minor, self._patch + 1)
 
     def bump_prerelease(
-        self,
+        self: T,
         token: Optional[str] = "rc",
         bump_when_empty: Optional[bool] = False
-    ) -> "Version":
+    ) -> T:
         """
         Raise the prerelease part of the version, return a new object but leave
         self untouched.
@@ -489,7 +489,7 @@ class Version:
 
         return cls(self._major, self._minor, patch, prerelease)
 
-    def bump_build(self, token: Optional[str] = "build") -> "Version":
+    def bump_build(self: T, token: Optional[str] = "build") -> T:
         """
         Raise the build part of the version, return a new object but leave self
         untouched.
@@ -569,7 +569,7 @@ build='build.10')
 
         return self._nat_cmp(rc1, rc2)
 
-    def next_version(self, part: str, prerelease_token: str = "rc") -> "Version":
+    def next_version(self: T, part: str, prerelease_token: str = "rc") -> T:
         """
         Determines next version, preserving natural order.
 
@@ -740,7 +740,7 @@ build='build.10')
         )
         return hash((self.major, self.minor, self.patch, prerelease))
 
-    def finalize_version(self) -> "Version":
+    def finalize_version(self: T) -> T:
         """
         Remove any prerelease and build metadata from the version.
 
@@ -863,7 +863,7 @@ prerelease='pre.2', build='build.4')
 
         return cls(**matched_version_parts)
 
-    def replace(self, **parts: Union[int, Optional[str]]) -> "Version":
+    def replace(self: T, **parts: Union[int, Optional[str]]) -> T:
         """
         Replace one or more parts of a version and return a new :class:`Version`
         object, but leave self untouched.
