@@ -1,0 +1,2 @@
+Type checkers now preserve the concrete subclass of ``Version`` after
+``bump_*``, ``next_version()``, ``replace()``, and ``finalize_version()``.
