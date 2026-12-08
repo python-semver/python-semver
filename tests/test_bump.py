@@ -93,6 +93,23 @@ def test_should_versioninfo_bump_multiple():
     assert v.compare(expected) == -1
 
 
+def test_bump_empty_prerelease():
+    version = Version(1, 2, 3, prerelease="")
+    assert str(version.bump_prerelease()) == "1.2.3-rc.1"
+    assert str(version.bump_prerelease("")) == "1.2.3-1"
+
+
+def test_bump_empty_build():
+    version = Version(1, 2, 3, prerelease="rc.2", build="")
+    assert str(version.bump_build()) == "1.2.3-rc.2+build.1"
+    assert str(version.bump_build("ci")) == "1.2.3-rc.2+ci.1"
+
+
+def test_next_version_with_empty_prerelease():
+    version = Version(1, 2, 3, prerelease="")
+    assert str(version.next_version("prerelease")) == "1.2.4-rc.1"
+
+
 def test_should_versioninfo_bump_prerelease_with_empty_str():
     v = parse_version_info("3.4.5")
     expected = parse_version_info("3.4.5-1")

@@ -481,7 +481,7 @@ class Version:
         """
         cls = type(self)
         patch = self._patch
-        if self._prerelease is not None:
+        if self._prerelease:
             prerelease = cls._increment_prerelease(self._prerelease)
         else:
             if bump_when_empty:
@@ -516,7 +516,7 @@ build='build.10')
         '3.4.5-rc.1+alpha.0'
         """
         cls = type(self)
-        if self._build is not None:
+        if self._build:
             build = self._build
         elif token == "":
             build = "0"
