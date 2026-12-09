@@ -1,17 +1,20 @@
+import subprocess
+import sys
 from argparse import Namespace
 from contextlib import contextmanager
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from semver import (
+    __main__,
     cmd_bump,
     cmd_check,
     cmd_compare,
     cmd_nextver,
     createparser,
     main,
-    __main__,
 )
 
 
@@ -138,10 +141,23 @@ def test_should_process_check_iscalled_with_valid_version(capsys):
 
 @pytest.mark.parametrize("package_name", ["", "semver"])
 def test_main_file_should_call_cli_main(package_name):
-    with patch("semver.__main__.cli.main") as mocked_main:
+    with patch("semver.cli.main") as mocked_main:
         with patch("semver.__main__.__package__", package_name):
             __main__.main()
             mocked_main.assert_called_once()
+
+
+def test_main_file_should_run_package_directly():
+    package_dir = Path(__main__.__file__).parent
+
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", str(package_dir), "--help"],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith("usage: semver")
 
 
 @pytest.mark.parametrize(
