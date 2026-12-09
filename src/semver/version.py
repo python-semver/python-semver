@@ -216,6 +216,11 @@ class Version:
             if value >= numeric_limit:
                 raise ValueError(length_error)
 
+        # Decode bytes like parse() does; str() would keep the b'...' repr.
+        if isinstance(prerelease, bytes):
+            prerelease = prerelease.decode("UTF-8")
+        if isinstance(build, bytes):
+            build = build.decode("UTF-8")
         prerelease = None if prerelease is None else str(prerelease)
         build = None if build is None else str(build)
         # Individually bounded parts can still exceed the total limit together.
