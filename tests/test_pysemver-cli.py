@@ -108,6 +108,15 @@ def test_should_process_parsed_cli_arguments(func, args, expectation):
         assert result == expected
 
 
+def test_console_help_shows_the_installed_command(capsys):
+    with pytest.raises(SystemExit) as exc_info:
+        main(["--help"])
+    assert exc_info.value.code == 0
+    help_text = capsys.readouterr().out
+    assert help_text.startswith("usage: pysemver ")
+    assert ":func:" not in help_text
+
+
 def test_should_process_print(capsys):
     rc = main(["bump", "major", "1.2.3"])
     assert rc == 0
