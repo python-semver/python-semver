@@ -1,0 +1,2 @@
+The installed ``pysemver`` command now shows its own name and a plain-language
+description in its help output.
