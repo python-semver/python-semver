@@ -134,22 +134,8 @@ We distinguish between the following use cases:
 You can use the following function to convert a PyPI version into
 semver:
 
-.. code-block:: python
-
-    def convert2semver(ver: packaging.version.Version) -> semver.Version:
-        """Converts a PyPI version into a semver version
-
-        :param ver: the PyPI version
-        :return: a semver version
-        :raises ValueError: if epoch or post parts are used
-        """
-        if not ver.epoch:
-            raise ValueError("Can't convert an epoch to semver")
-        if not ver.post:
-            raise ValueError("Can't convert a post part to semver")
-
-        pre = None if not ver.pre else "".join([str(i) for i in ver.pre])
-        return semver.Version(*ver.release, prerelease=pre, build=ver.dev)
+.. literalinclude:: convert2semver.py
+   :language: python
 
 
 .. _convert_semver_to_pypi:
