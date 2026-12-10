@@ -66,25 +66,23 @@ them with code which is compatible for future versions:
 
 * :func:`semver.max_ver <semver._deprecated.max_ver>`
 
-  Replace it with ``max(version1, version2, ...)`` or ``max([version1, version2, ...])`` and a ``key``:
+  For version strings, use ``max(..., key=Version.parse)``. The key compares the
+  inputs in version order, and ``max`` returns the selected input string.
 
   .. code-block:: python
 
-     >>> s1 = semver.max_ver("1.2.3", "1.2.4")
-     >>> s2 = max("1.2.3", "1.2.4", key=Version.parse)
-     >>> s1 == s2
-     True
+     >>> max("1.2.9", "1.2.10", key=Version.parse)
+     '1.2.10'
 
 * :func:`semver.min_ver <semver._deprecated.min_ver>`
 
-  Replace it with ``min(version1, version2, ...)`` or ``min([version1, version2, ...])`` and a ``key``:
+  For version strings, use ``min(..., key=Version.parse)`` to return the
+  smallest input string in version order.
 
   .. code-block:: python
 
-     >>> s1 = semver.min_ver("1.2.3", "1.2.4")
-     >>> s2 = min("1.2.3", "1.2.4", key=Version.parse)
-     >>> s1 == s2
-     True
+     >>> min("1.2.9", "1.2.10", key=Version.parse)
+     '1.2.9'
 
 * :func:`semver.parse <semver._deprecated.parse>`
 
