@@ -730,14 +730,12 @@ build='build.10')
         if (start is not None and start < 0) or (stop is not None and stop < 0):
             raise IndexError("Version index cannot be negative")
 
-        part = tuple(
-            filter(lambda p: p is not None, cast(Iterable, self.to_tuple()[index]))
-        )
+        part = tuple(cast(Iterable, self.to_tuple()[index]))
 
+        if not part or any(p is None for p in part):
+            raise IndexError("Version part undefined")
         if len(part) == 1:
             return part[0]
-        elif not part:
-            raise IndexError("Version part undefined")
         return part
 
     def __repr__(self) -> str:
