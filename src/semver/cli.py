@@ -83,13 +83,16 @@ def cmd_nextver(args: argparse.Namespace) -> str:
     return str(version.next_version(args.part))
 
 
-def createparser() -> argparse.ArgumentParser:
+def createparser(prog: str = "pysemver") -> argparse.ArgumentParser:
     """
     Create an :class:`argparse.ArgumentParser` instance.
 
+    :param prog: Name shown in command-line usage.
     :return: parser instance
     """
-    parser = argparse.ArgumentParser(prog=__package__, description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog=prog, description="Check, compare, and bump semantic versions."
+    )
 
     parser.add_argument(
         "--version", action="version", version="%(prog)s " + __version__
@@ -152,15 +155,16 @@ def process(args: argparse.Namespace) -> str:
     return args.func(args)
 
 
-def main(cliargs: Optional[List[str]] = None) -> int:
+def main(cliargs: Optional[List[str]] = None, *, prog: str = "pysemver") -> int:
     """
     Entry point for the application script.
 
     :param list cliargs: Arguments to parse or None (=use :class:`sys.argv`)
+    :param prog: Name shown in command-line usage.
     :return: error code
     """
     try:
-        parser = createparser()
+        parser = createparser(prog)
         args = parser.parse_args(args=cliargs)
         # Save parser instance:
         args.parser = parser

@@ -22,7 +22,7 @@ def main(cliargs: Optional[List[str]] = None) -> int:
 
     from semver import cli
 
-    return cli.main(cliargs)
+    return cli.main(cliargs, prog="semver")
 
 
 if __name__ == "__main__":
