@@ -87,6 +87,8 @@ def test_version_info_should_be_accessed_with_slice_object(
         ("1.2.3-rc.0", slice(0, 5)),
         ("1.2.3-rc.0", slice(4, 5)),
         ("1.2.3-rc.0", slice(3, 5)),
+        # Empty selections raise as well, matching longstanding behavior
+        ("1.2.3", slice(1, 1)),
     ],
 )
 def test_version_info_should_throw_index_error(version, index):
