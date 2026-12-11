@@ -1,0 +1,3 @@
+When a version is constructed with an empty prerelease or build string,
+``bump_prerelease()``, ``bump_build()``, and ``next_version("prerelease")``
+now handle that part as missing and produce valid version strings.
