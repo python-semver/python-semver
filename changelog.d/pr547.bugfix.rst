@@ -1,0 +1,4 @@
+Comparing a ``Version`` with a dictionary, tuple or list containing an
+infinite version number now follows the usual rules for invalid operands.
+Equality returns ``False`` and ordering raises ``TypeError`` instead of
+leaking ``OverflowError``.
