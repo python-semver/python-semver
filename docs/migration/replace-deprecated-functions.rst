@@ -67,7 +67,7 @@ them with code which is compatible for future versions:
 * :func:`semver.max_ver <semver._deprecated.max_ver>`
 
   For version strings, use ``max(..., key=Version.parse)``. The key compares the
-  inputs in version order, and ``max`` returns the selected input string.
+  inputs in version order, and :func:`max` returns the selected input string.
 
   .. code-block:: python
 
