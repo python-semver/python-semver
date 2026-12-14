@@ -1,0 +1,2 @@
+Dropped the stale ``parser`` parameter from the :func:`~semver.cli.process`
+docstring, which has no such argument.
