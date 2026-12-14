@@ -1,0 +1,2 @@
+Passing ``bytes`` as ``prerelease`` or ``build`` to :class:`~semver.version.Version`
+now decodes them as UTF-8 instead of storing their ``b'...'`` representation.

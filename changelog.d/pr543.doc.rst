@@ -1,0 +1,2 @@
+Fixed the ``convert2semver`` example in the PyPI/semver conversion docs,
+which raised ``ValueError`` for all regular versions.

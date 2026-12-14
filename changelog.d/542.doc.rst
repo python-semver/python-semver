@@ -1,0 +1,2 @@
+Clarified that ``max_ver`` and ``min_ver`` return strings and showed how to
+preserve version ordering when migrating to the built-in functions.

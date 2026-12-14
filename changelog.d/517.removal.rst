@@ -1,0 +1,1 @@
+Remove support for Python 3.10 as it reached end-of-life on 2026-10-04.

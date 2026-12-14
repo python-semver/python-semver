@@ -1,0 +1,6 @@
+Slices of a :class:`~semver.version.Version` now raise ``IndexError``
+when any position they select is undefined, as documented. Previously,
+undefined parts were silently dropped from the slice result, so
+expressions such as ``Version.parse("1.2.3")[0:10]`` or
+``Version.parse("1.2.3-rc.1")[3:5]`` returned incomplete results
+instead of raising.

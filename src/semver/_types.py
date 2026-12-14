@@ -1,12 +1,13 @@
 """Typing for semver."""
 
+from collections.abc import Callable, Iterator
 from functools import partial
-from typing import Union, Optional, Tuple, Dict, Iterable, Callable, TypeVar
+from typing import Dict, Optional, Tuple, TypeVar, Union
 
 VersionPart = Union[int, Optional[str]]
 VersionTuple = Tuple[int, int, int, Optional[str], Optional[str]]
 VersionDict = Dict[str, VersionPart]
-VersionIterator = Iterable[VersionPart]
+VersionIterator = Iterator[VersionPart]
 String = Union[str, bytes]
 F = TypeVar("F", bound=Callable)
 Decorator = Union[Callable[..., F], partial]

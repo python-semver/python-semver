@@ -16,6 +16,18 @@ Metadata :mod:`semver.__about__`
 .. automodule:: semver.__about__
 
 
+Version Handling :mod:`semver.version`
+--------------------------------------
+
+.. automodule:: semver.version
+
+.. autoclass:: semver.version.VersionInfo
+
+.. autoclass:: semver.version.Version
+   :members:
+   :special-members: __iter__, __eq__, __ne__, __lt__, __le__, __gt__, __ge__, __getitem__, __hash__, __repr__, __str__
+
+
 Deprecated Functions in :mod:`semver._deprecated`
 -------------------------------------------------
 
@@ -76,15 +88,3 @@ Entry point :mod:`semver.__main__`
 
 .. automodule:: semver.__main__
 
-
-
-Version Handling :mod:`semver.version`
---------------------------------------
-
-.. automodule:: semver.version
-
-.. autoclass:: semver.version.VersionInfo
-
-.. autoclass:: semver.version.Version
-   :members:
-   :special-members: __iter__, __eq__, __ne__, __lt__, __le__, __gt__, __ge__, __getitem__, __hash__, __repr__, __str__

@@ -50,3 +50,23 @@ Negative numbers or undefined parts raise an :py:exc:`python:IndexError` excepti
     Traceback (most recent call last):
     ...
     IndexError: Version index cannot be negative
+
+The same applies to slices: if any position a slice selects is undefined,
+an :py:exc:`python:IndexError` is raised. Unlike plain Python sequences,
+slices are not silently clamped to the defined parts:
+
+.. code-block:: python
+
+    >>> ver = Version.parse("10.3.2")
+    >>> ver[0:10]
+    Traceback (most recent call last):
+    ...
+    IndexError: Version part undefined
+
+However, a stepped slice only inspects the positions it actually selects,
+so positions it skips over do not raise:
+
+.. code-block:: python
+
+    >>> ver[0:4:2]
+    (10, 2)

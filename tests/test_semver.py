@@ -131,6 +131,13 @@ def test_should_be_able_to_use_integers_as_prerelease_build():
     assert Version(1, 2, 3, 4, 5) == Version(1, 2, 3, "4", "5")
 
 
+def test_should_be_able_to_use_bytes_as_prerelease_build():
+    v = Version(1, 2, 3, b"rc.1", b"build.4")
+    assert v.prerelease == "rc.1"
+    assert v.build == "build.4"
+    assert str(v) == "1.2.3-rc.1+build.4"
+
+
 def test_should_versioninfo_isvalid():
     assert Version.is_valid("1.0.0") is True
     assert Version.is_valid("foo") is False
@@ -218,3 +225,23 @@ def test_should_succeed_with_compatible_subclass_for_is_compatible():
 )
 def test_should_ignore_build_metadata_in_is_compatible(old, new):
     assert Version(*old).is_compatible(Version(*new))
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        (Version(0, 1, 2), Version(0, 1, 2, prerelease="")),
+        (Version(1, 2, 3, prerelease=""), Version(1, 2, 3)),
+        (Version(0, 1, 2, prerelease="rc.07"), Version(0, 1, 2, prerelease="rc.7")),
+    ],
+)
+def test_equal_versions_are_compatible_with_equivalent_prereleases(old, new):
+    assert old == new
+    assert old.is_compatible(new)
+    assert new.is_compatible(old)
+
+
+def test_is_compatible_uses_prerelease_precedence_for_minor_updates():
+    old = Version(1, 2, 3, prerelease="rc.07")
+    assert old.is_compatible(Version(1, 3, 0, prerelease="rc.7"))
+    assert not old.is_compatible(Version(1, 3, 0, prerelease="rc.8"))
