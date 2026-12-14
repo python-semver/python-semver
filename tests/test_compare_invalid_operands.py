@@ -9,6 +9,7 @@ conversion errors from ``Version.__init__``.
 """
 
 import operator
+from decimal import Decimal
 
 import pytest
 
@@ -20,10 +21,12 @@ MALFORMED_COLLECTIONS = [
     {},
     ["a"],
     (1, "x"),
+    (1, Decimal("-Infinity")),
     (1, 2, 3, 4, 5, 6),
     ["bogus"],
     {"bogus": 1},
     {"major": "a"},
+    {"major": float("inf")},
 ]
 
 

@@ -78,7 +78,7 @@ def _comparator(operator: Comparator) -> Comparator:
             # instead of leaking conversion errors from __init__.
             try:
                 other = cls(**other) if isinstance(other, dict) else cls(*other)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 return NotImplemented
         return operator(self, other)
 
