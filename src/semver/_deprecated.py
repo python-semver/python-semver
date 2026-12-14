@@ -201,15 +201,15 @@ def match(version, match_expr):
 @deprecated(replace="max", version="2.10.2")
 def max_ver(ver1, ver2):
     """
-    Returns the greater version of two versions strings.
+    Return the greater of two version strings.
 
     .. deprecated:: 2.10.2
-       Use :func:`max` instead.
+       Use :func:`max` with ``key=Version.parse``.
 
     :param ver1: version string 1
     :param ver2: version string 2
-    :return: the greater version of the two
-    :rtype: :class:`Version`
+    :return: the greater version string
+    :rtype: str
 
     >>> semver.max_ver("1.0.0", "2.0.0")
     '2.0.0'
@@ -220,15 +220,15 @@ def max_ver(ver1, ver2):
 @deprecated(replace="min", version="2.10.2")
 def min_ver(ver1, ver2):
     """
-    Returns the smaller version of two versions strings.
+    Return the smaller of two version strings.
 
     .. deprecated:: 2.10.2
-       Use Use :func:`min` instead.
+       Use :func:`min` with ``key=Version.parse``.
 
     :param ver1: version string 1
     :param ver2: version string 2
-    :return: the smaller version of the two
-    :rtype: :class:`Version`
+    :return: the smaller version string
+    :rtype: str
 
     >>> semver.min_ver("1.0.0", "2.0.0")
     '1.0.0'
