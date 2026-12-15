@@ -143,7 +143,6 @@ def process(args: argparse.Namespace) -> str:
     Process the input from the CLI.
 
     :param args: The parsed arguments
-    :param parser: the parser instance
     :return: result of the selected action
     """
     if not hasattr(args, "func"):
