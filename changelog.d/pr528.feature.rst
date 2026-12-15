@@ -1,0 +1,7 @@
+Speed up the pure-Python :class:`~semver.version.Version` hot paths
+(construction, parsing, comparison, hashing, :meth:`~semver.version.Version.is_valid`,
+:meth:`~semver.version.Version.match`, and the ``bump_*`` methods) and make
+:class:`~semver.version.Version` picklable with all :mod:`pickle` protocols.
+Pickles created by earlier versions continue to load. :func:`copy.copy` and
+:func:`copy.deepcopy` of an exact :class:`~semver.version.Version` now return
+the instance itself, reflecting its immutability.
