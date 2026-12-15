@@ -65,6 +65,9 @@ def deprecated(
             filename=frame.f_code.co_filename,
             lineno=frame.f_lineno,
         )
+        # As recommended in the Python documentation
+        # https://docs.python.org/3/library/inspect.html#the-interpreter-stack
+        # better remove the interpreter stack:
         del frame
         return func(*args, **kwargs)  # type: ignore
 

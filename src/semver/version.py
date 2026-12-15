@@ -222,11 +222,10 @@ class Version:
             and type(patch) is int
             and (prerelease is None or type(prerelease) is str)
             and (build is None or type(build) is str)
-            and len(prerelease or "") <= 255
-            and len(build or "") <= 255
             and -1_000_000_000 < major < 1_000_000_000
             and -1_000_000_000 < minor < 1_000_000_000
             and -1_000_000_000 < patch < 1_000_000_000
+            and len(prerelease or "") + len(build or "") <= 220
         ):
             if major < 0:
                 raise ValueError(
@@ -240,20 +239,14 @@ class Version:
                 raise ValueError(
                     "'patch' is negative. Version numbers must be non-negative."
                 )
-            if (
-                major < 1_000_000_000
-                and minor < 1_000_000_000
-                and patch < 1_000_000_000
-                and len(prerelease or "") + len(build or "") <= 220
-            ):
-                self._major = major
-                self._minor = minor
-                self._patch = patch
-                self._prerelease = prerelease
-                self._build = build
-                self._hash = None
-                self._str = None
-                return
+            self._major = major
+            self._minor = minor
+            self._patch = patch
+            self._prerelease = prerelease
+            self._build = build
+            self._hash = None
+            self._str = None
+            return
         length_error = (
             f"Version string exceeds maximum length of {self.MAX_LENGTH} characters"
         )
@@ -335,6 +328,7 @@ class Version:
         """
         if (
             cls.__init__ is Version.__init__  # type: ignore[misc]
+            and cls.__new__ is Version.__new__
             and cls.MAX_LENGTH == 255
             and 0 <= major < 1_000_000_000
             and 0 <= minor < 1_000_000_000
@@ -782,16 +776,16 @@ build='build.10')
                     "prerelease token",
                 )
                 # Handle old-style prereleases like "rc3" (no dot separator).
-                # Plain suffix arithmetic replaces a per-call regex compile:
-                # digits increment numerically, so the candidate is greater
-                # exactly when the digit count is unchanged (9 -> 10 would
-                # sort backwards under lexical identifier comparison).
+                # Plain suffix arithmetic replaces a per-call regex compile.
+                # The candidate keeps the patch only if it sorts after the
+                # current prerelease under the regular precedence rules
+                # (rc9 -> rc10 sorts backwards, rc009 -> rc10 does not).
                 if prerelease.startswith(prerelease_token) and (
                     suffix := prerelease[len(prerelease_token) :]
                 ).isdigit():
                     num = int(suffix)
                     new_prerelease = f"{prerelease_token}{num + 1}"
-                    if len(str(num + 1)) == len(suffix):
+                    if cls._nat_cmp(new_prerelease, prerelease) > 0:
                         return version.replace(
                             prerelease=new_prerelease, build=None
                         )
@@ -807,15 +801,10 @@ build='build.10')
                     or prerelease.startswith(prerelease_token + ".")
                 ):
                     new_prerelease = f"{prerelease_token}.1"
-                    # Greater iff the new first identifier sorts after the
-                    # old one (digit handling identical to _prerelease_key).
-                    old_first = prerelease.split(".", 1)[0]
-                    cand_first = prerelease_token.split(".", 1)[0]
-                    first_cmp = _cmp(
-                        cls._prerelease_key(cand_first),
-                        cls._prerelease_key(old_first),
-                    )
-                    if first_cmp > 0 or cand_first == old_first:
+                    # Compare every identifier, not only the first, so a
+                    # dotted token such as "alpha.beta" cannot produce a
+                    # prerelease that sorts before "alpha.gamma".
+                    if cls._nat_cmp(new_prerelease, prerelease) > 0:
                         return version.replace(
                             prerelease=new_prerelease, build=None
                         )
@@ -903,9 +892,12 @@ build='build.10')
         return "%s(%s)" % (type(self).__name__, s)
 
     def __str__(self) -> str:
-        # getattr default also covers instances unpickled from pickles
-        # created before the cache slots existed.
-        cached = getattr(self, "_str", None)
+        # Only exact Version instances are cached: a subclass may override
+        # the parts with state that changes. The getattr default also
+        # covers instances unpickled from pickles created before the cache
+        # slots existed.
+        cache = type(self) is Version
+        cached = getattr(self, "_str", None) if cache else None
         if cached is not None:
             return cached
         version = "%d.%d.%d" % (self.major, self.minor, self.patch)
@@ -913,7 +905,8 @@ build='build.10')
             version += "-%s" % self.prerelease
         if self.build:
             version += "+%s" % self.build
-        self._str = version
+        if cache:
+            self._str = version
         return version
 
     def __hash__(self) -> int:
@@ -929,7 +922,8 @@ build='build.10')
            Equal numeric prerelease identifiers (e.g. "007" and "7")
            now hash equally, fixing set and dict behavior.
         """
-        cached = getattr(self, "_hash", None)
+        cache = type(self) is Version
+        cached = getattr(self, "_hash", None) if cache else None
         if cached is not None:
             return cached
         # Normalize the prerelease with the same key used for comparison so
@@ -940,7 +934,8 @@ build='build.10')
             else ()
         )
         result = hash((self.major, self.minor, self.patch, prerelease))
-        self._hash = result
+        if cache:
+            self._hash = result
         return result
 
     def __getstate__(self) -> tuple[dict[str, Any] | None, dict[str, Any]]:
@@ -954,6 +949,9 @@ build='build.10')
             if isinstance(names, str):
                 names = (names,)
             for name in names:
+                # Private slot names are stored under their mangled name.
+                if name.startswith("__") and not name.endswith("__"):
+                    name = f"_{klass.__name__.lstrip('_')}{name}"
                 if name in ("_hash", "_str", "__dict__", "__weakref__"):
                     continue
                 if hasattr(self, name):
@@ -1179,12 +1177,10 @@ prerelease='pre.2', build='build.4')
                  otherwise.
         """
         # Regex-only check avoids constructing a throwaway Version.
-        # Fall back to parse() when a subclass overrides it (its grammar
-        # may differ) or when the optional native backend is active.
-        parse_overridden = getattr(cls.parse, "__func__", None) is not getattr(
-            Version.parse, "__func__", None
-        )
-        if _native_parse_parts is not None or parse_overridden:
+        # Fall back to parse() for every subclass (a custom parse(),
+        # __new__ or __init__ may reject what the grammar accepts) and
+        # when the optional native backend is active.
+        if _native_parse_parts is not None or cls is not Version:
             try:
                 cls.parse(version)
                 return True

@@ -384,3 +384,150 @@ def test_slot_direct_accessors_unchanged():
         v[-1]
     with pytest.raises(IndexError):
         v[9]
+
+
+# --- review follow-ups (PR 528) ------------------------------------
+def _reference_next_prerelease(version, token):
+    """The regex-based algorithm on master, used as the oracle."""
+    import re
+
+    if version.prerelease:
+        match = re.fullmatch(rf"{re.escape(token)}(\d+)", version.prerelease)
+        if match:
+            candidate = version.replace(
+                prerelease=f"{token}{int(match.group(1)) + 1}", build=None
+            )
+            if candidate > version:
+                return candidate
+            return candidate.bump_patch().replace(prerelease=candidate.prerelease)
+        if not (
+            version.prerelease == token
+            or version.prerelease.startswith(token + ".")
+        ):
+            candidate = version.replace(prerelease=f"{token}.1", build=None)
+            if candidate > version:
+                return candidate
+            return version.bump_patch().bump_prerelease(token)
+    return version.bump_prerelease(token, bump_when_empty=True)
+
+
+@pytest.mark.parametrize(
+    "start,token,expected",
+    [
+        ("1.2.3-alpha.gamma", "alpha.beta", "1.2.4-alpha.beta.1"),
+        ("1.2.3-alpha.beta", "alpha.gamma", "1.2.3-alpha.gamma.1"),
+        ("1.2.3-rc009", "rc", "1.2.3-rc10"),
+        ("1.2.3-rc09", "rc", "1.2.3-rc10"),
+        ("1.2.3-rc99", "rc", "1.2.4-rc100"),
+    ],
+)
+def test_next_version_compares_whole_prerelease(start, token, expected):
+    version = Version.parse(start)
+    result = version.next_version("prerelease", token)
+    assert str(result) == expected
+    assert result > version
+
+
+def test_next_version_matches_reference_algorithm():
+    pres = [
+        None, "rc.1", "rc.9", "rc9", "rc09", "rc009", "rc10", "rc99", "alpha",
+        "alpha.gamma", "alpha.beta", "alpha.beta.2", "beta.11", "0", "9", "99",
+    ]
+    tokens = ["rc", "alpha", "alpha.beta", "alpha.gamma", "beta", "0", "x-y"]
+    for pre in pres:
+        for token in tokens:
+            version = Version(1, 2, 3, pre, "build.5")
+            got = version.next_version("prerelease", token)
+            want = _reference_next_prerelease(version, token)
+            assert got.to_tuple() == want.to_tuple(), (pre, token)
+            assert got > version, (pre, token)
+
+
+class RejectingInit(Version):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.major == 0:
+            raise ValueError("major 0 not allowed")
+
+
+class RejectingNew(Version):
+    def __new__(cls, *args, **kwargs):
+        if args and args[0] == 0:
+            raise ValueError("major 0 not allowed")
+        return super().__new__(cls)
+
+
+@pytest.mark.parametrize("cls", [RejectingInit, RejectingNew])
+def test_is_valid_honors_subclass_constructor(cls):
+    assert cls.is_valid("1.2.3")
+    assert not cls.is_valid("0.2.3")
+    assert Version.is_valid("0.2.3")
+
+
+def test_from_parts_runs_subclass_new():
+    calls = []
+
+    class CountingNew(Version):
+        def __new__(cls, *args, **kwargs):
+            calls.append(args)
+            return super().__new__(cls)
+
+    version = CountingNew.parse("1.2.3")
+    calls.clear()
+    version.bump_patch()
+    version.replace(minor=5)
+    version.next_version("prerelease")
+    assert len(calls) == 3
+    with pytest.raises(ValueError, match="major 0"):
+        RejectingNew.parse("0.1.0")
+
+
+class PickleWithPrivateSlot(Version):
+    __slots__ = ("_PickleWithPrivateSlot__other", "__secret")
+
+    def __init__(self, *args, secret=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.__secret = secret
+
+    @property
+    def secret(self):
+        return self.__secret
+
+
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
+def test_pickle_subclass_private_slot(protocol):
+    version = PickleWithPrivateSlot(1, 2, 3, "rc.1", secret={"k": [1]})
+    restored = pickle.loads(pickle.dumps(version, protocol))
+    assert restored == version
+    assert type(restored) is PickleWithPrivateSlot
+    assert restored.secret == {"k": [1]}
+    assert copy.deepcopy(version).secret == {"k": [1]}
+
+
+class MutableParts(Version):
+    __slots__ = ("_override",)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._override = None
+
+    @property
+    def major(self):
+        return self._override if self._override is not None else self._major
+
+
+def test_subclass_str_and_hash_are_not_cached():
+    version = MutableParts(1, 2, 3)
+    before_str, before_hash = str(version), hash(version)
+    version._override = 7
+    assert str(version) == "7.2.3"
+    assert before_str == "1.2.3"
+    assert hash(version) != before_hash
+    assert hash(version) == hash(Version(7, 2, 3))
+
+
+def test_exact_version_still_caches():
+    version = Version(1, 2, 3, "rc.1")
+    assert str(version) is str(version)
+    hash(version)
+    assert version._hash is not None and version._str is not None

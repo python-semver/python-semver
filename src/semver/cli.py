@@ -17,7 +17,7 @@ from typing import cast, List, Optional
 from .version import Version
 from .__about__ import __version__
 
-_BUMP_METHODS = {
+BUMP_METHODS = {
     "major": Version.bump_major,
     "minor": Version.bump_minor,
     "patch": Version.bump_patch,
@@ -42,7 +42,7 @@ def cmd_bump(args: argparse.Namespace) -> str:
         args.parser.parse_args(["bump", "-h"])
 
     ver = Version.parse(args.version)
-    return str(_BUMP_METHODS[cast(str, args.bump)](ver))
+    return str(BUMP_METHODS[cast(str, args.bump)](ver))
 
 
 def cmd_check(args: argparse.Namespace) -> None:
