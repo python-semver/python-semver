@@ -1,0 +1,4 @@
+Corrected the :meth:`~semver.version.Version.bump_build` section of
+"Raising Parts of a Version": it raises the last number anywhere in the
+build metadata and only appends ``.0`` when the build contains no digit,
+so ``1.0.0-beta+exp.sha.5114f85`` becomes ``1.0.0-beta+exp.sha.5114f86``.
