@@ -214,7 +214,7 @@ def max_ver(ver1, ver2):
     >>> semver.max_ver("1.0.0", "2.0.0")
     '2.0.0'
     """
-    return str(max(ver1, ver2, key=Version.parse))
+    return str(max(Version.parse(ver1), Version.parse(ver2)))
 
 
 @deprecated(replace="min", version="2.10.2")
@@ -233,7 +233,7 @@ def min_ver(ver1, ver2):
     >>> semver.min_ver("1.0.0", "2.0.0")
     '1.0.0'
     """
-    return str(min(ver1, ver2, key=Version.parse))
+    return str(min(Version.parse(ver1), Version.parse(ver2)))
 
 
 @deprecated(replace="str(versionobject)", version="2.10.0")
