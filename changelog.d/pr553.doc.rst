@@ -1,0 +1,3 @@
+Fixed the ``convert2semver`` example in the PyPI/semver conversion docs to
+join the pre-release signifier and number with a dot, so ``1.0.0rc10``
+becomes ``1.0.0-rc.10`` and sorts after ``1.0.0-rc.9`` as it does on PyPI.

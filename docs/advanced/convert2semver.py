@@ -20,6 +20,6 @@ def convert2semver(ver: packaging.version.Version) -> semver.Version:
     if len(ver.release) > 3:
         raise ValueError("Can't convert more than three release parts to semver")
 
-    pre = None if ver.pre is None else "".join([str(i) for i in ver.pre])
+    pre = None if ver.pre is None else ".".join([str(i) for i in ver.pre])
     build = None if ver.dev is None else f"dev{ver.dev}"
     return semver.Version(*ver.release, prerelease=pre, build=build)
