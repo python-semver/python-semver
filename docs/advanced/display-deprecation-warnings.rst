@@ -7,10 +7,15 @@ Displaying Deprecation Warnings
    :description lang=en:
       Displaying and filtering deprecation warnings
 
-By default,  deprecation warnings are `ignored in Python <https://docs.python.org/3/library/warnings.html#warning-categories>`_.
-This also affects semver's own warnings.
+By default, Python `ignores deprecation warnings <https://docs.python.org/3/library/warnings.html#default-warning-filter>`_
+unless they are triggered directly by code in ``__main__``.
+semver's own warnings follow the same rule: a script that calls a deprecated
+semver function directly shows the warning, but calls made from an imported
+module, such as your application or library code, stay silent.
+``semver.compare`` issues a :exc:`PendingDeprecationWarning`, which Python
+ignores by default even in ``__main__``.
 
-It is recommended that you turn on deprecation warnings in your scripts. Use one of
+To see all deprecation warnings, turn them on with one of
 the following methods:
 
 * Use the option `-Wd <https://docs.python.org/3/using/cmdline.html#cmdoption-w>`_

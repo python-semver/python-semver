@@ -1,7 +1,13 @@
+import os
+import subprocess
+import sys
+import warnings
 from argparse import Namespace
+from pathlib import Path
 
 import pytest
 
+import semver
 from semver import (
     parse,
     parse_version_info,
@@ -97,3 +103,40 @@ def test_deprecated_message_names_the_function_when_no_replacement_given():
     msg = str(record[0].message)
     assert "Use the respective 'semver.Version." in msg
     assert msg.endswith(".mock_func' instead.")
+
+
+def test_deprecation_warning_is_shown_by_default_when_called_from_main():
+    # PEP 565: Python shows a DeprecationWarning by default when code
+    # in __main__ calls the deprecated function directly.
+    src = str(Path(semver.__file__).parent.parent)
+    code = (
+        f"import sys; sys.path.insert(0, {src!r}); import semver; semver.parse('1.2.3')"
+    )
+    env = {key: value for key, value in os.environ.items() if key != "PYTHONWARNINGS"}
+
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, env=env
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "DeprecationWarning: Function 'semver.parse' is deprecated." in result.stderr
+
+
+def test_deprecation_warning_matches_a_filter_for_the_calling_module():
+    caller = {"__name__": "semver_test_caller", "parse": parse}
+    code = compile("parse('1.2.3')", "<semver_test_caller>", "exec")
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "error", category=DeprecationWarning, module="semver_test_caller"
+        )
+        with pytest.raises(DeprecationWarning):
+            exec(code, caller)
+
+
+def test_deprecation_warning_is_shown_once_per_call_site_with_default_action():
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("default")
+        for _ in range(3):
+            parse("1.2.3")
+
+    assert len(record) == 1
