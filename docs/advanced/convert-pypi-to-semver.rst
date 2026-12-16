@@ -94,6 +94,11 @@ We distinguish between the following use cases:
   a natural candidate. A prelease in PyPI version terms is the same
   as a "release candidate", or "rc".
 
+  Join the signifier and the number from ``p.pre`` with a dot, so the
+  number stays a numeric identifier. Without the dot, ``rc10`` is one
+  identifier that SemVer compares as text, so it sorts before ``rc9``,
+  the opposite of PyPI.
+
   .. code-block:: python
 
       >>> p = PyPIVersion("2.1.6.pre5")
@@ -101,9 +106,11 @@ We distinguish between the following use cases:
       '2.1.6'
       >>> p.pre
       ('rc', 5)
-      >>> pre = "".join([str(i) for i in p.pre])
+      >>> pre = ".".join([str(i) for i in p.pre])
       >>> Version(*p.release, pre)
-      Version(major=2, minor=1, patch=6, prerelease='rc5', build=None)
+      Version(major=2, minor=1, patch=6, prerelease='rc.5', build=None)
+      >>> Version(2, 1, 6, "rc.9") < Version(2, 1, 6, "rc.10")
+      True
 
 * **With only development version**
 
