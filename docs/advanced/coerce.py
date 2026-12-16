@@ -1,7 +1,6 @@
 import re
-from semver import Version
-from typing import Optional, Tuple
 
+from semver import Version
 
 BASEVERSION = re.compile(
     r"""[vV]?
@@ -17,7 +16,7 @@ BASEVERSION = re.compile(
 )
 
 
-def coerce(version: str) -> Tuple[Version, Optional[str]]:
+def coerce(version: str) -> tuple[Version | None, str]:
     """
     Convert an incomplete version string into a semver-compatible Version
     object
@@ -36,9 +35,10 @@ def coerce(version: str) -> Tuple[Version, Optional[str]]:
     if not match:
         return (None, version)
 
-    ver = {
-        key: 0 if value is None else value for key, value in match.groupdict().items()
-    }
-    ver = Version(**ver)
-    rest = match.string[match.end() :]  # noqa:E203
+    ver = Version(
+        major=int(match["major"]),
+        minor=int(match["minor"] or 0),
+        patch=int(match["patch"] or 0),
+    )
+    rest = version[match.end() :]
     return ver, rest
