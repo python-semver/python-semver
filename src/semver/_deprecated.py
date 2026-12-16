@@ -4,10 +4,8 @@ Contains all deprecated functions.
 .. autofunction: deprecated
 """
 
-import inspect
 import warnings
 from functools import partial, wraps
-from types import FrameType
 from typing import Type, Callable, Optional, cast
 
 from . import cli
@@ -65,19 +63,10 @@ def deprecated(
         f = cast(F, func).__qualname__
         r = replace or f
 
-        frame = cast(FrameType, cast(FrameType, inspect.currentframe()).f_back)
-
         msg = " ".join(msg_list)
-        warnings.warn_explicit(
-            msg.format(f=f, r=r, v=version),
-            category=category,
-            filename=inspect.getfile(frame.f_code),
-            lineno=frame.f_lineno,
-        )
-        # As recommended in the Python documentation
-        # https://docs.python.org/3/library/inspect.html#the-interpreter-stack
-        # better remove the interpreter stack:
-        del frame
+        # stacklevel=2 attributes the warning to the caller's module,
+        # so warning filters and the once-per-location registry apply.
+        warnings.warn(msg.format(f=f, r=r, v=version), category, stacklevel=2)
         return func(*args, **kwargs)  # type: ignore
 
     return wrapper
