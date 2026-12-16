@@ -1,0 +1,1 @@
+Corrected the return type of the ``coerce()`` example and showed what it returns when the input contains no version.
