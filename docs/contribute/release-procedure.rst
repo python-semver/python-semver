@@ -14,7 +14,7 @@ These steps are interesting for the release manager only.
 Prepare the Release
 -------------------
 
-1. Verify that:
+#. Verify that:
 
    -  all issues for a new release are closed:
       https://github.com/python-semver/python-semver/issues.
@@ -25,32 +25,33 @@ Prepare the Release
    -  continuous integration for latest build was passing:
       https://github.com/python-semver/python-semver/actions.
 
-2. Create a new branch ``release/<VERSION>``.
+#. Create a new branch ``release/<VERSION>``.
 
-3. If one or several supported Python versions have been removed or
+#. If one or several supported Python versions have been removed or
    added, verify that the following files have been updated:
 
-   - :file:`setup.cfg`
+   - :file:`pyproject.toml`
    - :file:`tox.ini`
    - :file:`.github/workflows/python-testing.yml`
 
-4. Verify that the version in file :file:`src/semver/__about__.py`
+#. Verify that the version in file :file:`src/semver/__about__.py`
    has been updated and follows the `Semver <https://semver.org>`_
    specification.
+   Update also the doctest in :file:`docs/usage/semver-version.rst`.
 
-5. Add eventually new contributor(s) to
+#. Add eventually new contributor(s) to
    `CONTRIBUTORS <https://github.com/python-semver/python-semver/blob/master/CONTRIBUTORS>`_.
 
-6. Check if all changelog entries are created. If some are missing,
+#. Check if all changelog entries are created. If some are missing,
    `create
    them <https://python-semver.readthedocs.io/en/latest/development.html#adding-a-changelog-entry>`__.
 
-7. Show the new draft
+#. Show the new draft
    `CHANGELOG <https://github.com/python-semver/python-semver/blob/master/CHANGELOG.rst>`_ entry for the latest release with:
 
    ::
 
-      $ tox -e changelog
+      $ tox run -e changelog
 
    Check the output. If you are not happy, update the files in the
    ``changelog.d/`` directory. If everything is okay, build the new
@@ -58,15 +59,16 @@ Prepare the Release
 
    ::
 
-      $ tox -e changelog -- build
+      $ tox run -e changelog -- build
 
-8. Build the documentation and check the output:
+#. Build the documentation and check the output:
 
    ::
 
-      $ tox -e docs
+      $ tox run -e docs
 
-9. Commit all changes, push, and create a pull request.
+#. Commit all changes, push, and create a pull request.
+
 
 Create the New Release
 ----------------------
@@ -76,14 +78,7 @@ Create the New Release
    can be correctly rendered by Pypi using
    ``restview --long-description``
 
-2. Clean up your local Git repository. Be careful, as it **will remove
-   all files** which are not versioned by Git:
-
-   ::
-
-      $ git clean -xfd
-
-   Before you create your distribution files, clean the directory too:
+2. Ensure you have a clean Git repository. Before you create your distribution files, clean the directory too:
 
    ::
 
@@ -93,7 +88,7 @@ Create the New Release
 
    ::
 
-      $ tox -e prepare-dist
+      $ tox run -e prepare-dist
 
 4. Upload the wheel and source to TestPyPI first:
 

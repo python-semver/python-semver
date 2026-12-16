@@ -18,6 +18,73 @@ This section covers the changes between major version 2 and version 3.
 
 .. towncrier release notes start
 
+Version 3.2.2
+=============
+
+:Released: 2026-12-16
+:Maintainer: Tom Schraitle
+
+
+Bug Fixes
+---------
+
+* :pr:`536`: Passing ``bytes`` as ``prerelease`` or ``build`` to :class:`~semver.version.Version`
+  now decodes them as UTF-8 instead of storing their ``b'...'`` representation.
+
+* :pr:`544`: The installed ``pysemver`` command now shows its own name and a plain-language
+  description in its help output.
+
+* :pr:`547`: Comparing a ``Version`` with a dictionary, tuple or list containing an
+  infinite version number now follows the usual rules for invalid operands.
+  Equality returns ``False`` and ordering raises ``TypeError`` instead of
+  leaking ``OverflowError``.
+
+* :pr:`548`: Type checkers now recognize that ``iter(version)`` returns an iterator over
+  individual version parts, so the result can be passed to ``next()``.
+
+* :pr:`552`: Deprecated module-level functions now attribute their deprecation warning
+  to the calling module, as ``warnings.warn()`` does. A ``DeprecationWarning``
+  from code in ``__main__`` is now shown by default, warning filters keyed on
+  the calling module apply, and the ``default`` action reports each call site
+  once instead of on every call.
+
+* :gh:`529`: Slices of a :class:`~semver.version.Version` now raise ``IndexError``
+  when any position they select is undefined, as documented. Previously,
+  undefined parts were silently dropped from the slice result, so
+  expressions such as ``Version.parse("1.2.3")[0:10]`` or
+  ``Version.parse("1.2.3-rc.1")[3:5]`` returned incomplete results
+  instead of raising.
+
+* :gh:`530`: Running ``semver`` directly from a wheel with ``python`` now displays the CLI help
+  instead of failing with ``ModuleNotFoundError``.
+
+
+
+Improved Documentation
+----------------------
+
+* :pr:`543`: Fixed the ``convert2semver`` example in the PyPI/semver conversion docs,
+  which raised ``ValueError`` for all regular versions.
+
+* :pr:`553`: Fixed the ``convert2semver`` example in the PyPI/semver conversion docs to
+  join the pre-release signifier and number with a dot, so ``1.0.0rc10``
+  becomes ``1.0.0-rc.10`` and sorts after ``1.0.0-rc.9`` as it does on PyPI.
+
+* :gh:`542`: Clarified that ``max_ver`` and ``min_ver`` return strings and showed how to
+  preserve version ordering when migrating to the built-in functions.
+
+* :gh:`546`: Dropped the stale ``parser`` parameter from the :func:`~semver.cli.process`
+  docstring, which has no such argument.
+
+
+
+Removals
+--------
+
+* :gh:`517`: Remove support for Python 3.10 as it reached end-of-life on 2026-10-04.
+
+----
+
 
 Version 3.2.1
 =============
