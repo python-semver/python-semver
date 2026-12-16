@@ -1,5 +1,0 @@
-Deprecated module-level functions now attribute their deprecation warning
-to the calling module, as ``warnings.warn()`` does. A ``DeprecationWarning``
-from code in ``__main__`` is now shown by default, warning filters keyed on
-the calling module apply, and the ``default`` action reports each call site
-once instead of on every call.

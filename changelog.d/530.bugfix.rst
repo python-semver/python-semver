@@ -1,2 +1,0 @@
-Running ``semver`` directly from a wheel with ``python`` now displays the CLI help
-instead of failing with ``ModuleNotFoundError``.

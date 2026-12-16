@@ -1,2 +1,0 @@
-Type checkers now recognize that ``iter(version)`` returns an iterator over
-individual version parts, so the result can be passed to ``next()``.
