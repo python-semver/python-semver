@@ -204,7 +204,8 @@ def max_ver(ver1, ver2):
     Return the greater of two version strings.
 
     .. deprecated:: 2.10.2
-       Use :func:`max` with ``key=Version.parse``.
+       Use :func:`max` with ``key=Version.parse``. For UTF-8 byte strings,
+       use ``str(max(map(Version.parse, versions)))`` to get text.
 
     :param ver1: version string 1
     :param ver2: version string 2
@@ -223,7 +224,8 @@ def min_ver(ver1, ver2):
     Return the smaller of two version strings.
 
     .. deprecated:: 2.10.2
-       Use :func:`min` with ``key=Version.parse``.
+       Use :func:`min` with ``key=Version.parse``. For UTF-8 byte strings,
+       use ``str(min(map(Version.parse, versions)))`` to get text.
 
     :param ver1: version string 1
     :param ver2: version string 2

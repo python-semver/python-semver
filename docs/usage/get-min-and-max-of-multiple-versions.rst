@@ -34,6 +34,19 @@ For example, here are the maximum and minimum versions of a list of version stri
     >>> min(['1.1.0', '1.2.0', '2.1.0', '0.5.10', '0.4.99'], key=Version.parse)
     '0.4.99'
 
+The ``key`` function determines the order, but :func:`max` and :func:`min`
+return the original item. If you mix strings and UTF-8 encoded bytes, the
+result can be bytes. To always get a string, parse the inputs first and
+convert the selected version to text:
+
+.. code-block:: python
+
+    >>> versions = ["1.0.9", b"1.0.10"]
+    >>> max(versions, key=Version.parse)
+    b'1.0.10'
+    >>> str(max(map(Version.parse, versions)))
+    '1.0.10'
+
 And the same can be done with tuples:
 
 .. code-block:: python
