@@ -74,6 +74,14 @@ them with code which is compatible for future versions:
      >>> max("1.2.9", "1.2.10", key=Version.parse)
      '1.2.10'
 
+  If the selected input could be UTF-8 encoded bytes, parse the inputs
+  first to keep the string result of ``max_ver``:
+
+  .. code-block:: python
+
+     >>> str(max(map(Version.parse, ["1.2.9", b"1.2.10"])))
+     '1.2.10'
+
 * :func:`semver.min_ver <semver._deprecated.min_ver>`
 
   For version strings, use ``min(..., key=Version.parse)`` to return the
@@ -82,6 +90,14 @@ them with code which is compatible for future versions:
   .. code-block:: python
 
      >>> min("1.2.9", "1.2.10", key=Version.parse)
+     '1.2.9'
+
+  If the selected input could be UTF-8 encoded bytes, parse the inputs
+  first to keep the string result of ``min_ver``:
+
+  .. code-block:: python
+
+     >>> str(min(map(Version.parse, ["1.2.10", b"1.2.9"])))
      '1.2.9'
 
 * :func:`semver.parse <semver._deprecated.parse>`

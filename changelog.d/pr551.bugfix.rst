@@ -1,0 +1,2 @@
+``min_ver`` and ``max_ver`` now return the version text when the selected
+argument is a byte string.
