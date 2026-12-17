@@ -86,16 +86,37 @@ def test_should_not_allow_negative_numbers(ver):
 @pytest.mark.parametrize("part", ["major", "minor", "patch"])
 @pytest.mark.parametrize(
     "value",
-    ["1_0", " 1", "1 ", "1\n", "٢", "1٢", b"1_0", b" 1"],
+    [
+        "1_0",
+        " 1",
+        "1 ",
+        "1\n",
+        "٢",
+        "1٢",
+        b"1_0",
+        b" 1",
+        bytearray(b"1_0"),
+        bytearray(b" 1"),
+    ],
 )
 def test_should_reject_strings_that_are_not_plain_integers(part, value):
     with pytest.raises(ValueError, match=f"'{part}' is not a valid number"):
         Version(**{"major": 1, part: value})
 
 
-@pytest.mark.parametrize("value", ["7", "07", "+7", b"7"])
+@pytest.mark.parametrize(
+    "value", ["7", "07", "+7", b"7", bytearray(b"7"), bytearray(b"+7")]
+)
 def test_should_keep_accepting_plain_integer_strings(value):
     assert Version(value, value, value) == Version(7, 7, 7)
+
+
+@pytest.mark.parametrize("part", ["major", "minor", "patch"])
+def test_should_reject_oversized_bytearray_by_length(part):
+    # Leading zeros keep the number small, so only the length check can raise.
+    value = bytearray(b"0" * (Version.MAX_LENGTH + 1))
+    with pytest.raises(ValueError, match="maximum length"):
+        Version(**{"major": 1, part: value})
 
 
 def test_should_versioninfo_to_dict(version):

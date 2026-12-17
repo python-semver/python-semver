@@ -187,8 +187,11 @@ class Version:
         # converting them to strings; the combined length is checked below.
         numeric_limit = 10 ** self.MAX_LENGTH
         # Check built-in inputs before int()/str() can perform costly conversions.
-        for value in (major, minor, patch, prerelease, build):
-            if isinstance(value, (str, bytes)) and len(value) > self.MAX_LENGTH:
+        for index, value in enumerate((major, minor, patch, prerelease, build)):
+            if (
+                isinstance(value, (str, bytes))
+                or (index < 3 and isinstance(value, bytearray))
+            ) and len(value) > self.MAX_LENGTH:
                 raise ValueError(length_error)
             if isinstance(value, int) and (
                 value >= numeric_limit or value <= -numeric_limit
@@ -205,12 +208,12 @@ class Version:
             original = original_parts[name]
             # int() also accepts underscores, surrounding whitespace and
             # non-ASCII digits, which no version number contains.
-            if isinstance(original, (str, bytes)) and not (
+            if isinstance(original, (str, bytes, bytearray)) and not (
                 original.isascii() and original.isdigit()
             ):
                 text = (
                     original.decode("latin-1")
-                    if isinstance(original, bytes)
+                    if isinstance(original, (bytes, bytearray))
                     else original
                 )
                 if not self._NUMERIC_STRING.fullmatch(text):
