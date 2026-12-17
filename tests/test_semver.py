@@ -174,6 +174,21 @@ def test_should_be_able_to_use_bytes_as_prerelease_build():
     assert str(v) == "1.2.3-rc.1+build.4"
 
 
+def test_should_be_able_to_use_bytearray_as_prerelease_build():
+    v = Version(1, 2, 3, bytearray(b"rc.1"), bytearray(b"build.4"))
+    assert v.prerelease == "rc.1"
+    assert v.build == "build.4"
+    assert str(v) == "1.2.3-rc.1+build.4"
+    assert Version.parse(str(v)) == v
+
+
+def test_should_replace_prerelease_build_with_bytearray():
+    v = Version(1, 2, 3).replace(
+        prerelease=bytearray(b"rc.2"), build=bytearray(b"build.5")
+    )
+    assert str(v) == "1.2.3-rc.2+build.5"
+
+
 def test_should_versioninfo_isvalid():
     assert Version.is_valid("1.0.0") is True
     assert Version.is_valid("foo") is False
