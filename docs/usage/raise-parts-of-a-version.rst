@@ -79,14 +79,20 @@ lower than `rc10` (non-numeric identifiers are compared alphabetically):
     >>> str(Version.parse("3.4.5-rc.9").bump_prerelease())
     '3.4.5-rc.10'
 
-The same applies to :meth:`~semver.version.Version.bump_build`: if the
-last part of the dot-separated build metadata is not numeric, ``.0`` is
-appended to ensure a raised build:
+Unlike :meth:`~semver.version.Version.bump_prerelease`,
+:meth:`~semver.version.Version.bump_build` raises the last number found
+anywhere in the build metadata, even when that number is part of a
+non-numeric identifier. If the build metadata contains no digit at all,
+``.0`` is appended to ensure a raised build:
 
 .. code-block:: python
 
     >>> str(Version.parse("3.4.5+build.4").bump_build())
     '3.4.5+build.5'
+    >>> str(Version.parse("3.4.5+rc9").bump_build())
+    '3.4.5+rc10'
+    >>> str(Version.parse("1.0.0-beta+exp.sha.5114f85").bump_build())
+    '1.0.0-beta+exp.sha.5114f86'
     >>> str(Version.parse("3.4.5+alpha").bump_build())
     '3.4.5+alpha.0'
 
