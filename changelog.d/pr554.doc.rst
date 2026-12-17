@@ -1,0 +1,3 @@
+Fixed the ``get_version`` example in the "Reading Versions from File" docs,
+which raised ``NameError`` on Python 3.11 to 3.13 and left the version file
+open.
