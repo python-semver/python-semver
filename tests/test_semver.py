@@ -83,6 +83,21 @@ def test_should_not_allow_negative_numbers(ver):
         Version(**ver)
 
 
+@pytest.mark.parametrize("part", ["major", "minor", "patch"])
+@pytest.mark.parametrize(
+    "value",
+    ["1_0", " 1", "1 ", "1\n", "٢", "1٢", b"1_0", b" 1"],
+)
+def test_should_reject_strings_that_are_not_plain_integers(part, value):
+    with pytest.raises(ValueError, match=f"'{part}' is not a valid number"):
+        Version(**{"major": 1, part: value})
+
+
+@pytest.mark.parametrize("value", ["7", "07", "+7", b"7"])
+def test_should_keep_accepting_plain_integer_strings(value):
+    assert Version(value, value, value) == Version(7, 7, 7)
+
+
 def test_should_versioninfo_to_dict(version):
     resultdict = version.to_dict()
     assert isinstance(resultdict, dict), "Got type from to_dict"

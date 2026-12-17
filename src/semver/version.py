@@ -102,8 +102,8 @@ class Version:
     :param patch: version when you make backwards-compatible bug fixes.
     :param prerelease: an optional prerelease string
     :param build: an optional build string
-    :raises ValueError: if a numeric part is negative or the version exceeds
-        :attr:`MAX_LENGTH`
+    :raises ValueError: if a numeric part is negative, is a string that is not
+        a plain integer, or the version exceeds :attr:`MAX_LENGTH`
 
     .. versionchanged:: 3.2.1
 
@@ -123,6 +123,8 @@ class Version:
        .. versionadded:: 3.1.3
     """
 
+    #: Regex for a numeric version part passed as a string
+    _NUMERIC_STRING: ClassVar[Pattern[str]] = re.compile(r"[+-]?[0-9]+")
     #: Regex for number in a build
     _LAST_NUMBER: ClassVar[Pattern[str]] = re.compile(r"(\d+)")
     #: Regex for number in a prerelease
@@ -201,6 +203,18 @@ class Version:
         # values too before rendering them for the combined-length calculation.
         for name, value in version_parts.items():
             original = original_parts[name]
+            # int() also accepts underscores, surrounding whitespace and
+            # non-ASCII digits, which no version number contains.
+            if isinstance(original, (str, bytes)) and not (
+                original.isascii() and original.isdigit()
+            ):
+                text = (
+                    original.decode("latin-1")
+                    if isinstance(original, bytes)
+                    else original
+                )
+                if not self._NUMERIC_STRING.fullmatch(text):
+                    raise ValueError(f"{name!r} is not a valid number: {original!r}")
             is_negative = value < 0
             # For built-in integers and integer strings, int() preserves the sign.
             # Other inputs can lose it, e.g. int(-0.5) is zero.
