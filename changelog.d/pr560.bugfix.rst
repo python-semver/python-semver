@@ -1,0 +1,3 @@
+:class:`~semver.version.Version` now decodes a :class:`python:bytearray` passed as
+``prerelease`` or ``build`` as UTF-8, like :class:`python:bytes`, instead of
+keeping its ``repr`` in the version.

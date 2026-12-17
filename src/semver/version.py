@@ -233,10 +233,11 @@ class Version:
             if value >= numeric_limit:
                 raise ValueError(length_error)
 
-        # Decode bytes like parse() does; str() would keep the b'...' repr.
-        if isinstance(prerelease, bytes):
+        # Decode bytes like parse() does, and bytearray the same way; str() would
+        # keep the b'...' or bytearray(b'...') repr.
+        if isinstance(prerelease, (bytes, bytearray)):
             prerelease = prerelease.decode("UTF-8")
-        if isinstance(build, bytes):
+        if isinstance(build, (bytes, bytearray)):
             build = build.decode("UTF-8")
         prerelease = None if prerelease is None else str(prerelease)
         build = None if build is None else str(build)
