@@ -1,0 +1,4 @@
+:class:`~semver.version.Version` now raises :py:exc:`python:ValueError` for a
+``major``, ``minor``, or ``patch`` string that is not a plain integer, such as
+``"1_0"``, ``" 1"``, or non-ASCII digits, instead of converting it with
+:func:`int`.
