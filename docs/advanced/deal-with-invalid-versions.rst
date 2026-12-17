@@ -34,3 +34,5 @@ For example:
     (Version(major=1, minor=2, patch=0, prerelease=None, build=None), '')
     >>> coerce("v2.5.2-bla")
     (Version(major=2, minor=5, patch=2, prerelease=None, build=None), '-bla')
+    >>> coerce("invalid")
+    (None, 'invalid')
