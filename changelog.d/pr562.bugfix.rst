@@ -1,0 +1,3 @@
+Type checkers now infer integers for ``version[0]`` through ``version[2]``
+and strings for ``version[3]`` and ``version[4]``. Accessing an undefined
+part still raises ``IndexError``.
