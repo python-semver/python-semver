@@ -1,0 +1,5 @@
+:class:`~semver.version.Version` now reads a :class:`python:memoryview` as the
+bytes it exposes: ``major``, ``minor``, and ``patch`` are checked like
+:class:`python:bytes`, so ``memoryview(b"1_0")`` raises
+:py:exc:`python:ValueError`, and ``prerelease`` and ``build`` are decoded as
+UTF-8 instead of keeping the ``repr`` of the view.

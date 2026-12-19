@@ -193,13 +193,20 @@ class Version:
                 or (index < 3 and isinstance(value, bytearray))
             ) and len(value) > self.MAX_LENGTH:
                 raise ValueError(length_error)
+            if isinstance(value, memoryview) and value.nbytes > self.MAX_LENGTH:
+                raise ValueError(length_error)
             if isinstance(value, int) and (
                 value >= numeric_limit or value <= -numeric_limit
             ):
                 raise ValueError(length_error)
 
         # Build a dictionary of the arguments except prerelease and build
-        original_parts = {"major": major, "minor": minor, "patch": patch}
+        # A memoryview is read as the bytes it exposes, so the checks for bytes
+        # below apply to it.
+        original_parts = {
+            name: value.tobytes() if isinstance(value, memoryview) else value
+            for name, value in (("major", major), ("minor", minor), ("patch", patch))
+        }
         version_parts = {name: int(value) for name, value in original_parts.items()}
 
         # Custom __int__ methods can return huge integers, so check the converted
@@ -233,8 +240,12 @@ class Version:
             if value >= numeric_limit:
                 raise ValueError(length_error)
 
-        # Decode bytes like parse() does, and bytearray the same way; str() would
-        # keep the b'...' or bytearray(b'...') repr.
+        # Decode bytes like parse() does, and bytearray and memoryview the same
+        # way; str() would keep the b'...', bytearray(b'...') or <memory at ...> repr.
+        if isinstance(prerelease, memoryview):
+            prerelease = prerelease.tobytes()
+        if isinstance(build, memoryview):
+            build = build.tobytes()
         if isinstance(prerelease, (bytes, bytearray)):
             prerelease = prerelease.decode("UTF-8")
         if isinstance(build, (bytes, bytearray)):
