@@ -828,7 +828,10 @@ build='build.10')
         elif prefix and prefix[0] in (">", "<"):
             prefix = prefix[0]
             match_version = match_expr[1:]
-        elif match_expr and match_expr[0] in "0123456789":
+        elif match_expr and (
+            match_expr[0] in "0123456789" or type(self).is_valid(match_expr)
+        ):
+            # Subclasses may accept bare versions with a non-numeric prefix.
             prefix = "=="
             match_version = match_expr
         else:

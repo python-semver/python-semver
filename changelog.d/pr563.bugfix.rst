@@ -1,0 +1,3 @@
+``Version.match()`` now treats a bare version accepted by a subclass, such as
+``v1.2.3`` in the documented ``SemVerWithVPrefix`` example, the same as an
+explicit equality check (``==v1.2.3``).
