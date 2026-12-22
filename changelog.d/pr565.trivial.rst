@@ -1,0 +1,2 @@
+The test suite now runs on Windows without requiring Git symlink support
+and uses short test IDs for long inputs to fit the environment variable limit.
