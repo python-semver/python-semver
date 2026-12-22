@@ -174,11 +174,11 @@ class Version:
 
     def __init__(
         self,
-        major: SupportsInt,
-        minor: SupportsInt = 0,
-        patch: SupportsInt = 0,
-        prerelease: Optional[Union[String, int]] = None,
-        build: Optional[Union[String, int]] = None,
+        major: Union[SupportsInt, str, bytes, bytearray],
+        minor: Union[SupportsInt, str, bytes, bytearray] = 0,
+        patch: Union[SupportsInt, str, bytes, bytearray] = 0,
+        prerelease: Optional[Union[String, bytearray, int]] = None,
+        build: Optional[Union[String, bytearray, int]] = None,
     ):
         length_error = (
             f"Version string exceeds maximum length of {self.MAX_LENGTH} characters"
