@@ -1,0 +1,4 @@
+Type checkers now accept :class:`python:str`, :class:`python:bytes` and
+:class:`python:bytearray` for ``major``, ``minor`` and ``patch``, and
+:class:`python:bytearray` for ``prerelease`` and ``build``, in
+:class:`~semver.version.Version`, as the constructor already does at runtime.
