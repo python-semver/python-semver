@@ -908,6 +908,9 @@ prerelease='pre.2', build='build.4')
                 raise ValueError(length_error)
             version = version.tobytes()
         if isinstance(version, (bytes, bytearray)):
+            # SemVer is ASCII, so a valid version needs one byte per character.
+            if len(version) > cls.MAX_LENGTH:
+                raise ValueError(length_error)
             version = version.decode("UTF-8")
         elif not isinstance(version, String.__args__):  # type: ignore
             raise TypeError("not expecting type '%s'" % type(version))
