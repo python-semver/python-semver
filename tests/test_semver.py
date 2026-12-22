@@ -296,3 +296,43 @@ def test_is_compatible_uses_prerelease_precedence_for_minor_updates():
     old = Version(1, 2, 3, prerelease="rc.07")
     assert old.is_compatible(Version(1, 3, 0, prerelease="rc.7"))
     assert not old.is_compatible(Version(1, 3, 0, prerelease="rc.8"))
+
+@pytest.mark.parametrize("part", ["prerelease", "build"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "alpha..1",
+        ".alpha",
+        "alpha.",
+        "alpha_beta",
+        "alpha beta",
+        "rc/build",
+        "rc+build",
+        b"alpha..1",
+        bytearray(b"alpha..1"),
+    ],
+)
+def test_constructor_rejects_invalid_identifiers(part, value):
+    with pytest.raises(ValueError, match=f"is not a valid {part}"):
+        Version(**{"major": 1, "minor": 2, "patch": 3, part: value})
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"prerelease": "rc.1", "build": "build.5"},
+        {"prerelease": ""},
+        {"build": ""},
+        {"prerelease": "007"},
+        {"prerelease": "rc.07"},
+        {"prerelease": "٧"},
+        {"prerelease": "²"},
+        {"prerelease": -1},
+        {"build": -1},
+        {"prerelease": 4, "build": 5},
+    ],
+)
+def test_constructor_keeps_existing_identifier_leniencies(kwargs):
+    # Empty fields, leading zeros, and non-ASCII digits keep
+    # their existing meaning; only malformed identifiers are rejected.
+    Version(1, 2, 3, **kwargs)
