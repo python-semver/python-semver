@@ -1,0 +1,11 @@
+:class:`~semver.version.Version` now reads a :class:`python:memoryview` as the
+bytes it exposes: ``major``, ``minor``, and ``patch`` are checked like
+:class:`python:bytes`, so ``memoryview(b"1_0")`` raises
+:py:exc:`python:ValueError`, and ``prerelease`` and ``build`` are decoded as
+UTF-8 instead of keeping the ``repr`` of the view.
+
+:meth:`Version.parse() <semver.version.Version.parse>` and
+:meth:`Version.is_valid() <semver.version.Version.is_valid>` now accept a
+:class:`python:bytearray` or a :class:`python:memoryview`, decoded as UTF-8
+like :class:`python:bytes`, and so do comparisons with a version. The
+``String`` type and the constructor annotations include both types.

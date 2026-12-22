@@ -97,6 +97,9 @@ def test_should_not_allow_negative_numbers(ver):
         b" 1",
         bytearray(b"1_0"),
         bytearray(b" 1"),
+        memoryview(b"1_0"),
+        memoryview(b" 1"),
+        memoryview(b"1\n"),
     ],
 )
 def test_should_reject_strings_that_are_not_plain_integers(part, value):
@@ -105,7 +108,17 @@ def test_should_reject_strings_that_are_not_plain_integers(part, value):
 
 
 @pytest.mark.parametrize(
-    "value", ["7", "07", "+7", b"7", bytearray(b"7"), bytearray(b"+7")]
+    "value",
+    [
+        "7",
+        "07",
+        "+7",
+        b"7",
+        bytearray(b"7"),
+        bytearray(b"+7"),
+        memoryview(b"7"),
+        memoryview(b"+7"),
+    ],
 )
 def test_should_keep_accepting_plain_integer_strings(value):
     assert Version(value, value, value) == Version(7, 7, 7)
@@ -115,6 +128,14 @@ def test_should_keep_accepting_plain_integer_strings(value):
 def test_should_reject_oversized_bytearray_by_length(part):
     # Leading zeros keep the number small, so only the length check can raise.
     value = bytearray(b"0" * (Version.MAX_LENGTH + 1))
+    with pytest.raises(ValueError, match="maximum length"):
+        Version(**{"major": 1, part: value})
+
+
+@pytest.mark.parametrize("part", ["major", "minor", "patch"])
+def test_should_reject_oversized_memoryview_by_length(part):
+    # Leading zeros keep the number small, so only the length check can raise.
+    value = memoryview(b"0" * (Version.MAX_LENGTH + 1))
     with pytest.raises(ValueError, match="maximum length"):
         Version(**{"major": 1, part: value})
 
@@ -176,6 +197,14 @@ def test_should_be_able_to_use_bytes_as_prerelease_build():
 
 def test_should_be_able_to_use_bytearray_as_prerelease_build():
     v = Version(1, 2, 3, bytearray(b"rc.1"), bytearray(b"build.4"))
+    assert v.prerelease == "rc.1"
+    assert v.build == "build.4"
+    assert str(v) == "1.2.3-rc.1+build.4"
+    assert Version.parse(str(v)) == v
+
+
+def test_should_be_able_to_use_memoryview_as_prerelease_build():
+    v = Version(1, 2, 3, memoryview(b"rc.1"), memoryview(b"build.4"))
     assert v.prerelease == "rc.1"
     assert v.build == "build.4"
     assert str(v) == "1.2.3-rc.1+build.4"

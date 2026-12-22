@@ -174,9 +174,9 @@ class Version:
 
     def __init__(
         self,
-        major: SupportsInt,
-        minor: SupportsInt = 0,
-        patch: SupportsInt = 0,
+        major: Union[SupportsInt, String],
+        minor: Union[SupportsInt, String] = 0,
+        patch: Union[SupportsInt, String] = 0,
         prerelease: Optional[Union[String, int]] = None,
         build: Optional[Union[String, int]] = None,
     ):
@@ -193,13 +193,20 @@ class Version:
                 or (index < 3 and isinstance(value, bytearray))
             ) and len(value) > self.MAX_LENGTH:
                 raise ValueError(length_error)
+            if isinstance(value, memoryview) and value.nbytes > self.MAX_LENGTH:
+                raise ValueError(length_error)
             if isinstance(value, int) and (
                 value >= numeric_limit or value <= -numeric_limit
             ):
                 raise ValueError(length_error)
 
         # Build a dictionary of the arguments except prerelease and build
-        original_parts = {"major": major, "minor": minor, "patch": patch}
+        # A memoryview is read as the bytes it exposes, so the checks for bytes
+        # below apply to it.
+        original_parts = {
+            name: value.tobytes() if isinstance(value, memoryview) else value
+            for name, value in (("major", major), ("minor", minor), ("patch", patch))
+        }
         version_parts = {name: int(value) for name, value in original_parts.items()}
 
         # Custom __int__ methods can return huge integers, so check the converted
@@ -233,8 +240,12 @@ class Version:
             if value >= numeric_limit:
                 raise ValueError(length_error)
 
-        # Decode bytes like parse() does, and bytearray the same way; str() would
-        # keep the b'...' or bytearray(b'...') repr.
+        # Decode bytes like parse() does, and bytearray and memoryview the same
+        # way; str() would keep the b'...', bytearray(b'...') or <memory at ...> repr.
+        if isinstance(prerelease, memoryview):
+            prerelease = prerelease.tobytes()
+        if isinstance(build, memoryview):
+            build = build.tobytes()
         if isinstance(prerelease, (bytes, bytearray)):
             prerelease = prerelease.decode("UTF-8")
         if isinstance(build, (bytes, bytearray)):
@@ -874,7 +885,8 @@ build='build.10')
         .. versionchanged:: 3.1.3
            Rejected version strings longer than :attr:`MAX_LENGTH`.
 
-        :param version: version string, at most :attr:`MAX_LENGTH` characters
+        :param version: version string, at most :attr:`MAX_LENGTH` characters,
+           as str or as UTF-8 encoded bytes, bytearray or memoryview
         :param optional_minor_and_patch: if set to true, the version string to parse \
            can contain optional minor and patch parts. Optional parts are set to zero.
            By default (False), the version string to parse has to follow the semver
@@ -887,15 +899,21 @@ build='build.10')
         Version(major=3, minor=4, patch=5, \
 prerelease='pre.2', build='build.4')
         """
-        if isinstance(version, bytes):
+        # A memoryview is read as the bytes it exposes, as in the constructor.
+        length_error = (
+            f"Version string exceeds maximum length of {cls.MAX_LENGTH} characters"
+        )
+        if isinstance(version, memoryview):
+            if version.nbytes > cls.MAX_LENGTH:
+                raise ValueError(length_error)
+            version = version.tobytes()
+        if isinstance(version, (bytes, bytearray)):
             version = version.decode("UTF-8")
         elif not isinstance(version, String.__args__):  # type: ignore
             raise TypeError("not expecting type '%s'" % type(version))
 
         if len(version) > cls.MAX_LENGTH:
-            raise ValueError(
-                f"Version string exceeds maximum length of {cls.MAX_LENGTH} characters"
-            )
+            raise ValueError(length_error)
 
         if _native_parse_parts is not None and not optional_minor_and_patch:  # pragma: no cover
             try:
@@ -958,7 +976,8 @@ prerelease='pre.2', build='build.4')
         .. versionchanged:: 3.0.0
            Renamed from :meth:`~semver.version.Version.isvalid`
 
-        :param version: the version string to check, as str or UTF-8 encoded bytes
+        :param version: the version string to check, as str or as UTF-8 encoded
+           bytes, bytearray or memoryview
         :return: True if the version string is a valid semver version, False
                  otherwise.
         """
