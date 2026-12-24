@@ -41,3 +41,13 @@ def test_should_get_min_same():
 )
 def test_prerelease_order(left, right, expected):
     assert min_ver(left, right) == expected
+
+
+@pytest.mark.parametrize("select", [min_ver, max_ver])
+def test_bytes_keep_first_build_on_equal_precedence(select):
+    assert select(b"1.2.3+first", "1.2.3+second") == "1.2.3+first"
+
+
+def test_selected_bytes_are_returned_as_version_strings():
+    assert min_ver("1.0.10", b"1.0.9") == "1.0.9"
+    assert max_ver("1.0.9", b"1.0.10") == "1.0.10"
