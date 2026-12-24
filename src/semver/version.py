@@ -13,6 +13,7 @@ from typing import (
     Dict,
     Final,
     Iterable,
+    Literal,
     Optional,
     Pattern,
     SupportsIndex,
@@ -22,6 +23,7 @@ from typing import (
     TypeVar,
     Union,
     cast,
+    overload,
 )
 
 from ._types import (
@@ -744,9 +746,21 @@ build='build.10')
     def __ge__(self, other: Comparable) -> bool:
         return self.compare(other) >= 0
 
+    @overload
+    def __getitem__(self, index: Literal[0, 1, 2]) -> int: ...
+
+    @overload
+    def __getitem__(self, index: Literal[3, 4]) -> str: ...
+
+    @overload
+    def __getitem__(self, index: SupportsIndex) -> int | str: ...
+
+    @overload
+    def __getitem__(self, index: slice) -> int | str | tuple[int | str, ...]: ...
+
     def __getitem__(
-        self, index: Union[SupportsIndex, slice]
-    ) -> Union[int, Optional[str], Tuple[Union[int, str], ...]]:
+        self, index: SupportsIndex | slice
+    ) -> int | str | tuple[int | str, ...]:
         """
         self.__getitem__(index) <==> self[index] Implement getitem.
 

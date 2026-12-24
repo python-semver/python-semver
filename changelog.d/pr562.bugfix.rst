@@ -1,0 +1,6 @@
+Type checkers now infer integers for ``version[0]`` through ``version[2]``
+and strings for ``version[3]`` and ``version[4]``. Accessing an undefined
+part still raises ``IndexError``.
+
+Subclasses that override ``Version.__getitem__`` with a broad return type may
+need matching overloads to satisfy type checkers. Runtime behavior is unchanged.

@@ -1,3 +1,5 @@
+from typing import assert_type
+
 import pytest
 
 from semver import Version
@@ -133,3 +135,14 @@ def test_version_accepts_index_protocol():
 def test_invalid_version_index_type(key):
     with pytest.raises(TypeError):
         Version.parse("1.2.3")[key]
+
+
+def test_version_index_types() -> None:
+    version = Version.parse("1.2.3-rc.1+build.2")
+    assert_type(version[0], int)
+    assert_type(version[1], int)
+    assert_type(version[2], int)
+    assert_type(version[3], str)
+    assert_type(version[4], str)
+    assert_type(version[Index(1)], int | str)
+    assert_type(version[:1], int | str | tuple[int | str, ...])
