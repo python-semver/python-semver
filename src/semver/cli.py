@@ -139,12 +139,12 @@ def createparser(prog: str = "pysemver") -> argparse.ArgumentParser:
     return parser
 
 
-def process(args: argparse.Namespace) -> str:
+def process(args: argparse.Namespace) -> str | None:
     """
     Process the input from the CLI.
 
     :param args: The parsed arguments
-    :return: result of the selected action
+    :return: Text to print, or ``None`` for a successful ``check``.
     """
     if not hasattr(args, "func"):
         args.parser.print_help()

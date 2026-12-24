@@ -1,0 +1,2 @@
+The return type of ``semver.cli.process`` now includes ``None`` for a
+successful ``check`` command.
