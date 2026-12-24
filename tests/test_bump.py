@@ -22,8 +22,13 @@ from semver import (
         ("build99tail", "build100tail"),
         ("build12\npart003\ntail", "build12\npart004\ntail"),
         ("build12.part\u0669tail", "build12.part10tail"),
-        ("a" * 100_000, "a" * 100_000),
-        ("1a" * 10_000 + "009tail", "1a" * 10_000 + "010tail"),
+        # Keep PYTEST_CURRENT_TEST below the Windows environment variable limit.
+        pytest.param("a" * 100_000, "a" * 100_000, id="long-digitless"),
+        pytest.param(
+            "1a" * 10_000 + "009tail",
+            "1a" * 10_000 + "010tail",
+            id="many-digit-runs",
+        ),
     ],
 )
 def test_increment_string_preserves_last_digit_run(string, expected):
