@@ -457,6 +457,9 @@ class Version:
         Raise the prerelease part of the version, return a new object but leave
         self untouched.
 
+        .. versionchanged:: 3.2.2
+           Empty prerelease values are now treated as missing when bumping.
+
         .. versionchanged:: 3.1.0
            Parameter `bump_when_empty` added. When set to true, bumps the patch version
            when called with a version that has no prerelease segment, so the return
@@ -503,6 +506,9 @@ class Version:
         """
         Raise the build part of the version, return a new object but leave self
         untouched.
+
+        .. versionchanged:: 3.2.2
+           Empty build values are now treated as missing when bumping.
 
         :param token: defaults to ``'build'``
         :return: new :class:`Version` object with the raised build part.
