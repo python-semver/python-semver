@@ -33,6 +33,15 @@ def test_should_reject_oversized_buffer_types_in_parse(buffer_type) -> None:
 
 
 @pytest.mark.parametrize("buffer_type", [bytes, bytearray, memoryview])
+def test_should_check_buffer_length_before_decoding(buffer_type) -> None:
+    oversized = buffer_type(b"1" * Version.MAX_LENGTH + b"\xff")
+    with pytest.raises(ValueError, match="maximum length"):
+        Version.parse(oversized)
+    with pytest.raises(UnicodeDecodeError):
+        Version.parse(buffer_type(b"1.2.3-\xff"))
+
+
+@pytest.mark.parametrize("buffer_type", [bytes, bytearray, memoryview])
 def test_should_compare_with_buffer_types(buffer_type) -> None:
     version = Version(1, 2, 3)
     assert version.compare(buffer_type(b"1.2.4")) == -1
