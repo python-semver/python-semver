@@ -105,7 +105,8 @@ class Version:
     :param prerelease: an optional prerelease string
     :param build: an optional build string
     :raises ValueError: if a numeric part is negative, is a string that is not
-        a plain integer, or the version exceeds :attr:`MAX_LENGTH`
+        a plain integer, a prerelease or build identifier is invalid, or the
+        version exceeds :attr:`MAX_LENGTH`
 
     .. versionchanged:: 3.2.1
 
@@ -263,6 +264,24 @@ class Version:
                 length += len(identifier) + 1
         if length > self.MAX_LENGTH:
             raise ValueError(length_error)
+
+        # Reject identifiers that parse() and the bump-token validation
+        # already reject, so a constructed version cannot render as a
+        # string that is not valid SemVer. Empty fields, leading zeros
+        # in numeric identifiers, and non-ASCII digits keep
+        # their existing meaning.
+        for value, what in ((prerelease, "prerelease"), (build, "build")):
+            if value:
+                for identifier in value.split("."):
+                    if not (
+                        self._BUILD_IDENTIFIER.fullmatch(identifier)
+                        or identifier.isdigit()
+                    ):
+                        raise ValueError(
+                            f"{value!r} is not a valid {what}. It may only "
+                            "consist of dot-separated identifiers, made of "
+                            "alphanumerics and hyphens."
+                        )
 
         self._major = version_parts["major"]
         self._minor = version_parts["minor"]
