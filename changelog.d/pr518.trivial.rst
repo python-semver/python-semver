@@ -1,0 +1,2 @@
+Improve :meth:`Version.compare` performance for ``Version`` instances by
+comparing their stored numeric components directly, avoiding temporary tuples.
