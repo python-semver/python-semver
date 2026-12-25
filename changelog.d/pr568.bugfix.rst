@@ -1,0 +1,3 @@
+:meth:`Version.next_version() <semver.version.Version.next_version>` no longer
+treats digit-ending prerelease tokens as dotless legacy prefixes or matches
+non-ASCII digits as legacy counters.
