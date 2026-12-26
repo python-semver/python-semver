@@ -64,7 +64,7 @@ def _comparator(operator: Comparator) -> Comparator:
             return NotImplemented
         if (
             getattr(operator, "__name__", None) in ("__eq__", "__ne__")
-            and isinstance(other, (str, bytes, tuple, list))
+            and isinstance(other, (str, bytes, bytearray, memoryview, tuple, list))
         ):
             warnings.warn(
                 "Equality comparisons between Version and strings, tuples or lists "

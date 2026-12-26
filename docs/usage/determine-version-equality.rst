@@ -16,8 +16,9 @@ For example:
     True
 
 In semver 3, equality comparisons between a :class:`~semver.version.Version` and
-a string, bytes, tuple, or list issue a :exc:`DeprecationWarning`. This
-cross-type equality will be removed in semver 4. Convert strings with
+a string, bytes, bytearray, memoryview, tuple, or list issue a
+:exc:`DeprecationWarning`. This cross-type equality will be removed in semver 4.
+Convert strings and bytes-like objects with
 :meth:`Version.parse
 <semver.version.Version.parse>` and tuples with ``Version(*parts)`` instead.
 
@@ -40,7 +41,7 @@ reliable here because the warning is reported at the comparison's call site:
 
    Keep dictionary keys and set elements to one type. Although :class:`~semver.version.Version`
    remains hashable in semver 3, a :class:`~semver.version.Version` can compare equal to a string,
-   bytes, tuple, or list with a different hash, so mixing these types as keys or elements can
+   bytes, a read-only memoryview, or a tuple with a different hash. Mixing these types can
    produce failed lookups. Convert values to :class:`~semver.version.Version`
    objects before using them as keys.
 
