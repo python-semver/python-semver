@@ -968,7 +968,7 @@ prerelease='pre.2', build='build.4')
 
         return cls(**matched_version_parts)
 
-    def replace(self: T, **parts: Union[int, Optional[str]]) -> T:
+    def replace(self: T, **parts: int | String | None) -> T:
         """
         Replace one or more parts of a version and return a new :class:`Version`
         object, but leave self untouched.
@@ -982,7 +982,7 @@ prerelease='pre.2', build='build.4')
           the changed parts
         :raises TypeError: if ``parts`` contain invalid keys
         """
-        version = self.to_dict()
+        version = cast("dict[str, int | String | None]", self.to_dict())
         version.update(parts)
         try:
             return type(self)(**version)  # type: ignore
