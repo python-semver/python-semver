@@ -1,0 +1,2 @@
+The ``convert2pypi`` example now rejects unsupported suffixes instead of
+turning versions such as ``1.2.3+42`` into ``1.2.342``.
