@@ -695,9 +695,16 @@ build='build.10')
                     cls._PRERELEASE_IDENTIFIER,
                     "prerelease token",
                 )
-                # Handle old-style prereleases like "rc3" (no dot separator)
-                match = re.fullmatch(
-                    rf"{re.escape(prerelease_token)}(\d+)", version.prerelease
+                # Handle old-style prereleases like "rc3" (no dot separator).
+                # Skip tokens ending with a digit so numeric or alphanumeric
+                # identifiers like "rc.19" or "100" are not split apart.
+                match = (
+                    None
+                    if prerelease_token[-1].isdigit()
+                    else re.fullmatch(
+                        rf"{re.escape(prerelease_token)}([0-9]+)",
+                        version.prerelease,
+                    )
                 )
                 if match:
                     num = int(match.group(1))
