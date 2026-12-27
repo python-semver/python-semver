@@ -16,6 +16,7 @@ from semver import (
     createparser,
     main,
 )
+from semver.cli import process
 
 
 @contextmanager
@@ -139,6 +140,22 @@ def test_should_raise_systemexit_when_called_with_empty_arguments():
 def test_should_raise_systemexit_when_bump_iscalled_with_empty_arguments():
     with pytest.raises(SystemExit):
         main(["bump"])
+
+
+@pytest.mark.parametrize("cliargs", [[], ["bump"]])
+def test_process_without_subcommand_shows_help(cliargs, capsys):
+    # Arguments straight from createparser() have no ``parser``
+    # attribute; that is only injected by main().
+    parser = createparser()
+    with pytest.raises(SystemExit):
+        process(parser.parse_args(cliargs))
+    assert "usage:" in capsys.readouterr().out
+
+
+def test_cmd_bump_without_part_shows_help(capsys):
+    with pytest.raises(SystemExit):
+        cmd_bump(Namespace(bump=None, version="1.2.3"))
+    assert "usage:" in capsys.readouterr().out
 
 
 def test_should_process_check_iscalled_with_valid_version(capsys):
