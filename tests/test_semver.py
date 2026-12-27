@@ -1,3 +1,4 @@
+from enum import Enum
 from typing import Any
 import pytest  # noqa
 
@@ -186,6 +187,26 @@ def test_should_be_able_to_use_integers_as_prerelease_build():
     assert isinstance(v.prerelease, str)
     assert isinstance(v.build, str)
     assert Version(1, 2, 3, 4, 5) == Version(1, 2, 3, "4", "5")
+
+
+class ReleaseTag(str, Enum):  # noqa: UP042 - StrEnum already uses str.__str__.
+    RC = "rc"
+    RC_1 = "rc.1"
+    LINUX_X86 = "linux-x86"
+
+
+def test_prerelease_uses_string_value_for_precedence():
+    version = Version(1, 2, 3, prerelease=ReleaseTag.RC)
+    assert version > Version.parse("1.2.3-beta")
+    assert version.prerelease == "rc"
+
+
+def test_replace_preserves_string_values_in_identifiers():
+    version = Version(1, 2, 3).replace(
+        prerelease=ReleaseTag.RC_1, build=ReleaseTag.LINUX_X86
+    )
+    assert str(version) == "1.2.3-rc.1+linux-x86"
+    assert Version.parse(str(version)).to_tuple() == version.to_tuple()
 
 
 def test_should_be_able_to_use_bytes_as_prerelease_build():

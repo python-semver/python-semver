@@ -87,6 +87,16 @@ def _comparator(operator: Comparator) -> Comparator:
     return wrapper
 
 
+def _identifier_text(value: str | int | None) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        # A str subclass such as a string-valued Enum may display its name
+        # instead of the actual identifier when passed to str().
+        return str.__str__(value)
+    return str(value)
+
+
 def _cmp(a: T_cmp, b: T_cmp) -> int:
     """Return negative if a<b, zero if a==b, positive if a>b."""
     return (a > b) - (a < b)
@@ -252,8 +262,8 @@ class Version:
             prerelease = prerelease.decode("UTF-8")
         if isinstance(build, (bytes, bytearray)):
             build = build.decode("UTF-8")
-        prerelease = None if prerelease is None else str(prerelease)
-        build = None if build is None else str(build)
+        prerelease = _identifier_text(prerelease)
+        build = _identifier_text(build)
         # Individually bounded parts can still exceed the total limit together.
         # Count both dots and, for nonempty metadata, its '-' or '+' separator.
         # Avoid str(self): subclasses may override it, and fields are not yet set.
