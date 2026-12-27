@@ -180,25 +180,13 @@ We distinguish between the following use cases:
       >>> PyPIVersion(f"{v.finalize_version()}{v.build}")
       <Version('3.2.8.dev4')>
 
-If you are unsure about the parts of the version, the following
-function helps to convert the different parts:
+The following example accepts prereleases such as ``a.1``, ``b.2``, or
+``rc1`` (the dot before the number is optional) and builds such as
+``dev4``. It rejects other suffixes instead of joining them to the
+preceding number. For example, ``1.2.3+42`` must not become ``1.2.342``.
 
-.. code-block:: python
-
-    def convert2pypi(ver: semver.Version) -> packaging.version.Version:
-        """Converts a semver version into a version from PyPI
-
-        A semver prerelease will be converted into a
-        prerelease of PyPI.
-        A semver build will be converted into a development
-        part of PyPI
-        :param semver.Version ver: the semver version
-        :return: a PyPI version
-        """
-        v = ver.finalize_version()
-        prerelease = ver.prerelease if ver.prerelease else ""
-        build = ver.build if ver.build else ""
-        return PyPIVersion(f"{v}{prerelease}{build}")
+.. literalinclude:: convert2pypi.py
+   :language: python
 
 
 .. _PEP 440: https://www.python.org/dev/peps/pep-0440/
