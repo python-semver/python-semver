@@ -1,0 +1,2 @@
+Type checkers now preserve the signatures of deprecated functions such as
+``semver.compare`` and ``semver.createparser`` instead of inferring ``Any``.
