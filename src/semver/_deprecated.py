@@ -5,22 +5,45 @@ Contains all deprecated functions.
 """
 
 import warnings
+from collections.abc import Callable
 from functools import partial, wraps
-from typing import Type, Callable, Optional, cast
+from typing import Any, cast, overload
 
 from . import cli
+from ._types import F
 from .version import Version
-from ._types import Decorator, F
+
+
+@overload
+def deprecated(
+    func: F,
+    *,
+    replace: str | None = None,
+    version: str | None = None,
+    remove: str | None = None,
+    category: type[Warning] = DeprecationWarning,
+) -> F: ...
+
+
+@overload
+def deprecated(
+    func: None = None,
+    *,
+    replace: str | None = None,
+    version: str | None = None,
+    remove: str | None = None,
+    category: type[Warning] = DeprecationWarning,
+) -> Callable[[F], F]: ...
 
 
 def deprecated(
-    func: Optional[F] = None,
+    func: F | None = None,
     *,
-    replace: Optional[str] = None,
-    version: Optional[str] = None,
-    remove: Optional[str] = None,
-    category: Type[Warning] = DeprecationWarning,
-) -> Decorator:
+    replace: str | None = None,
+    version: str | None = None,
+    remove: str | None = None,
+    category: type[Warning] = DeprecationWarning,
+) -> F | Callable[[F], F]:
     """
     Decorates a function to output a deprecation warning.
 
@@ -44,7 +67,7 @@ def deprecated(
         )
 
     @wraps(func)
-    def wrapper(*args, **kwargs) -> Callable[..., F]:
+    def wrapper(*args, **kwargs) -> Any:
         msg_list = ["Function 'semver.{f}' is deprecated."]
 
         if version:
@@ -60,16 +83,16 @@ def deprecated(
         else:
             msg_list.append("Use the respective 'semver.Version.{r}' instead.")
 
-        f = cast(F, func).__qualname__
+        f = func.__qualname__
         r = replace or f
 
         msg = " ".join(msg_list)
         # stacklevel=2 attributes the warning to the caller's module,
         # so warning filters and the once-per-location registry apply.
         warnings.warn(msg.format(f=f, r=r, v=version), category, stacklevel=2)
-        return func(*args, **kwargs)  # type: ignore
+        return func(*args, **kwargs)
 
-    return wrapper
+    return cast(F, wrapper)
 
 
 @deprecated(
