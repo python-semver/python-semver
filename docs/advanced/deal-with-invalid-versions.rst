@@ -34,5 +34,9 @@ For example:
     (Version(major=1, minor=2, patch=0, prerelease=None, build=None), '')
     >>> coerce("v2.5.2-bla")
     (Version(major=2, minor=5, patch=2, prerelease=None, build=None), '-bla')
+    >>> coerce("v2024.01.15-rc1")  # leading zeros are dropped
+    (Version(major=2024, minor=1, patch=15, prerelease=None, build=None), '-rc1')
+    >>> coerce("01.02.03")
+    (Version(major=1, minor=2, patch=3, prerelease=None, build=None), '')
     >>> coerce("invalid")
     (None, 'invalid')
