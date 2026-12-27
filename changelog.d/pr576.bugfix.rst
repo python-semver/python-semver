@@ -1,0 +1,2 @@
+Type checkers now accept ``bytes``, ``bytearray`` and ``memoryview``
+arguments to ``Version.replace()``.
