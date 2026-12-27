@@ -24,3 +24,16 @@ def test_optional_backend_is_available_without_changing_public_objects() -> None
 def test_optional_backend_is_not_used_for_python_only_optional_parts() -> None:
     result = Version.parse("7", optional_minor_and_patch=True)
     assert result.to_tuple() == (7, 0, 0, None, None)
+
+
+def test_native_backend_preserves_keyword_construction_for_subclasses(monkeypatch):
+    class KeywordVersion(Version):
+        def __init__(self, **parts):
+            super().__init__(**parts)
+
+    monkeypatch.setattr(
+        version_module, "_native_parse_parts", lambda text: (1, 2, 3, "rc.1", "build.4")
+    )
+    result = KeywordVersion.parse("1.2.3-rc.1+build.4")
+    assert isinstance(result, KeywordVersion)
+    assert result.to_tuple() == (1, 2, 3, "rc.1", "build.4")
