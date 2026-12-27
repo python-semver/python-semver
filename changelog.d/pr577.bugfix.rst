@@ -1,0 +1,3 @@
+``Version`` and ``Version.replace()`` now preserve the text of string subclasses
+in ``prerelease`` and ``build``. A string enum with value ``"rc"`` now sorts
+after ``"beta"`` even when its display name is ``Channel.RC``.
