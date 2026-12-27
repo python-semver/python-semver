@@ -39,6 +39,13 @@ def test_should_compare_with_buffer_types(buffer_type) -> None:
     assert version < buffer_type(b"1.2.4")
 
 
+def test_replace_accepts_buffer_parts() -> None:
+    updated = Version(1, 2, 3).replace(
+        patch=b"4", prerelease=memoryview(b"rc.1"), build=bytearray(b"build.2")
+    )
+    assert str(updated) == "1.2.4-rc.1+build.2"
+
+
 def test_should_accept_buffer_types_in_annotations() -> None:
     parts = Version(memoryview(b"1"), bytearray(b"2"), b"3", memoryview(b"rc.1"))
     assert Version.parse(memoryview(b"1.2.3-rc.1")) == parts
