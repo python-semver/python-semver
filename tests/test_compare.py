@@ -275,8 +275,11 @@ def test_should_compare_version_tuples(t):
         assert not t == v0
 
 
-@pytest.mark.parametrize("other", ["1.0.0", (1, 0, 0)])
-def test_should_warn_when_testing_equality_with_strings_or_tuples(other):
+@pytest.mark.parametrize(
+    "other",
+    ["1.0.0", b"1.0.0", bytearray(b"1.0.0"), memoryview(b"1.0.0"), (1, 0, 0)],
+)
+def test_should_warn_when_testing_cross_type_equality(other):
     version = Version.parse("1.0.0")
 
     with pytest.warns(DeprecationWarning, match="Equality comparisons"):

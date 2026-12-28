@@ -1,0 +1,3 @@
+Comparing a ``Version`` with a ``bytearray`` or ``memoryview`` using ``==`` or
+``!=`` now emits the same ``DeprecationWarning`` as comparing with ``bytes``.
+Use ``Version.parse()`` on the buffer before comparing versions.
