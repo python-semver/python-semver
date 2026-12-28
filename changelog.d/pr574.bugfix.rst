@@ -1,0 +1,5 @@
+``semver.cli.process`` and ``semver.cli.cmd_bump`` now show the help
+text and raise :py:exc:`python:SystemExit` when called without a
+subcommand on arguments straight from ``semver.cli.createparser``,
+instead of raising :py:exc:`python:AttributeError` for the missing
+``parser`` attribute that only ``semver.cli.main`` sets.

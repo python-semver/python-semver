@@ -37,8 +37,11 @@ def cmd_bump(args: argparse.Namespace) -> str:
     }
     if args.bump is None:
         # When bump is called without arguments,
-        # print the help and exit
-        args.parser.parse_args(["bump", "-h"])
+        # print the help and exit. ``args.parser`` is only set by
+        # :func:`main`, so fall back to a fresh parser when the
+        # arguments came straight from :func:`createparser`.
+        parser = getattr(args, "parser", None) or createparser()
+        parser.parse_args(["bump", "-h"])
 
     ver = Version.parse(args.version)
     # get the respective method and call it
@@ -147,7 +150,11 @@ def process(args: argparse.Namespace) -> str | None:
     :return: Text to print, or ``None`` for a successful ``check``.
     """
     if not hasattr(args, "func"):
-        args.parser.print_help()
+        # ``args.parser`` is only set by :func:`main`, so fall back to
+        # a fresh parser when the arguments came straight from
+        # :func:`createparser`.
+        parser = getattr(args, "parser", None) or createparser()
+        parser.print_help()
         raise SystemExit()
 
     # Call the respective function object:
