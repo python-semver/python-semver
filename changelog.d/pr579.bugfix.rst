@@ -1,0 +1,2 @@
+The deprecation warnings for ``min_ver`` and ``max_ver`` now show how to
+compare versions in SemVer order and return the selected version as text.
