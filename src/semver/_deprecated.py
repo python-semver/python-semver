@@ -210,7 +210,9 @@ def match(version, match_expr):
     return ver.match(match_expr)
 
 
-@deprecated(replace="max", version="2.10.2")
+@deprecated(
+    replace="str(max(map(semver.Version.parse, (ver1, ver2))))", version="2.10.2"
+)
 def max_ver(ver1, ver2):
     """
     Return the greater of two version strings.
@@ -230,7 +232,9 @@ def max_ver(ver1, ver2):
     return str(max(Version.parse(ver1), Version.parse(ver2)))
 
 
-@deprecated(replace="min", version="2.10.2")
+@deprecated(
+    replace="str(min(map(semver.Version.parse, (ver1, ver2))))", version="2.10.2"
+)
 def min_ver(ver1, ver2):
     """
     Return the smaller of two version strings.

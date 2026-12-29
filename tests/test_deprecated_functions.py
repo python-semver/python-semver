@@ -72,6 +72,18 @@ def test_should_raise_deprecation_warnings(func, args, kwargs):
     assert len(record), "Expected one DeprecationWarning record"
 
 
+@pytest.mark.parametrize("helper, builtin", [(min_ver, min), (max_ver, max)])
+def test_version_selection_warning_recommends_parsing(helper, builtin):
+    ver1, ver2 = "1.2.9", "1.2.10"
+    with pytest.warns(DeprecationWarning) as record:
+        result = helper(ver1, ver2)
+
+    assert result != builtin(ver1, ver2)
+    assert result == str(builtin(map(semver.Version.parse, (ver1, ver2))))
+    replacement = f"str({builtin.__name__}(map(semver.Version.parse, (ver1, ver2))))"
+    assert replacement in str(record[0].message)
+
+
 def test_deprecated_deco_without_argument():
     @deprecated
     def mock_func():
