@@ -1,0 +1,3 @@
+Fixed the Pydantic example in the "Combining Pydantic and semver" docs,
+which used the deprecated ``parse_obj`` method and annotated the model
+field with the annotation class instead of the ``ManifestVersion`` alias.

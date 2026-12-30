@@ -27,9 +27,10 @@ If you are working with Pydantic>2.0 and pydantic-extra-types>=2.10.5 use the bu
 To work with Pydantic>2.0 and without pydantic-extra-types use the following example to define your own type:
 
 
-1. Derive a new class from :class:`~semver.version.Version`
-   first and add the magic methods :py:meth:`__get_pydantic_core_schema__`
-   and :py:meth:`__get_pydantic_json_schema__` like this:
+1. Define an annotation class with the magic methods
+   :py:meth:`__get_pydantic_core_schema__` and
+   :py:meth:`__get_pydantic_json_schema__`, and combine it with
+   :class:`~semver.version.Version` in an ``Annotated`` alias like this:
 
     .. code-block:: python
 
@@ -84,13 +85,13 @@ To work with Pydantic>2.0 and without pydantic-extra-types use the following exa
         import pydantic
 
         class MyModel(pydantic.BaseModel):
-            version: _VersionPydanticAnnotation
+            version: ManifestVersion
 
 3. Use your model like this:
 
     .. code-block:: python
 
-        model = MyModel.parse_obj({"version": "1.2.3"})
+        model = MyModel.model_validate({"version": "1.2.3"})
 
    The attribute :py:attr:`model.version` will be an instance of
    :class:`~semver.version.Version`.
