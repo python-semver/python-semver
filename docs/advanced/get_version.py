@@ -12,5 +12,5 @@ def get_version(path: str | os.PathLike[str]) -> Version:
     :return: A :class:`Version` object containing the semantic
              version from the file.
     """
-    version = Path(path).read_text(encoding="utf-8").strip()
+    version = Path(path).read_text(encoding="utf-8-sig").strip()
     return Version.parse(version)
