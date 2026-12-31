@@ -51,6 +51,7 @@ def deprecated(
     :param replace: the function to replace (use the full qualified
         name like ``semver.version.Version.bump_major``.
     :param version: the first version when this function was deprecated.
+    :param remove: literal text to use instead of the default removal notice.
     :param category: allow you to specify the deprecation warning class
         of your choice. By default, it's  :class:`DeprecationWarning`, but
         you can choose :class:`PendingDeprecationWarning` or a custom class.
@@ -76,7 +77,7 @@ def deprecated(
         if not remove:
             msg_list.append("This function will be removed in semver 3.")
         else:
-            msg_list.append(str(remove))
+            msg_list.append("{remove!s}")
 
         if replace:
             msg_list.append("Use {r!r} instead.")
@@ -86,10 +87,10 @@ def deprecated(
         f = func.__qualname__
         r = replace or f
 
-        msg = " ".join(msg_list)
+        msg = " ".join(msg_list).format(f=f, r=r, v=version, remove=remove)
         # stacklevel=2 attributes the warning to the caller's module,
         # so warning filters and the once-per-location registry apply.
-        warnings.warn(msg.format(f=f, r=r, v=version), category, stacklevel=2)
+        warnings.warn(msg, category, stacklevel=2)
         return func(*args, **kwargs)
 
     return cast(F, wrapper)

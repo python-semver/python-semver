@@ -81,15 +81,18 @@ def test_deprecated_deco_without_argument():
         assert mock_func()
 
 
-def test_deprecated_message_uses_the_remove_text():
-    @deprecated(remove="Gone in 99.")
+@pytest.mark.parametrize(
+    "remove", ["Gone in 99.", "Use {major}.{minor}.{patch}.", "Keep {v}.", "Use '{'."]
+)
+def test_deprecated_message_uses_the_remove_text(remove):
+    @deprecated(remove=remove)
     def mock_func():
         return True
 
     with pytest.warns(DeprecationWarning) as record:
-        mock_func()
+        assert mock_func()
     msg = str(record[0].message)
-    assert "Gone in 99." in msg
+    assert remove in msg
     assert "will be removed in semver 3" not in msg
 
 
