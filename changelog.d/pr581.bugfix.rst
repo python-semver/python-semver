@@ -1,0 +1,2 @@
+The ``deprecated`` decorator now preserves braces in a custom ``remove``
+notice instead of treating them as format fields.
