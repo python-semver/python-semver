@@ -1,0 +1,2 @@
+The PyPI conversion example now passes the prerelease by keyword so that
+versions without a patch number, such as ``2.1rc5``, convert to ``2.1.0-rc.5``.

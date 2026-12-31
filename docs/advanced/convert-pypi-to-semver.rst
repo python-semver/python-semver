@@ -99,16 +99,20 @@ We distinguish between the following use cases:
   identifier that SemVer compares as text, so it sorts before ``rc9``,
   the opposite of PyPI.
 
+  Pass ``prerelease`` by keyword. For ``2.1.pre5``, ``p.release`` contains only
+  ``(2, 1)``, so a third positional argument would be treated as the patch
+  number.
+
   .. code-block:: python
 
-      >>> p = PyPIVersion("2.1.6.pre5")
+      >>> p = PyPIVersion("2.1.pre5")
       >>> p.base_version
-      '2.1.6'
+      '2.1'
       >>> p.pre
       ('rc', 5)
       >>> pre = ".".join([str(i) for i in p.pre])
-      >>> Version(*p.release, pre)
-      Version(major=2, minor=1, patch=6, prerelease='rc.5', build=None)
+      >>> Version(*p.release, prerelease=pre)
+      Version(major=2, minor=1, patch=0, prerelease='rc.5', build=None)
       >>> Version(2, 1, 6, "rc.9") < Version(2, 1, 6, "rc.10")
       True
 
