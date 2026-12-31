@@ -5,9 +5,10 @@ from get_version import get_version
 
 
 @pytest.mark.parametrize("to_path", [str, lambda path: path])
-def test_get_version_reads_the_version_from_a_file(tmp_path, to_path):
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_get_version_reads_the_version_from_a_file(tmp_path, to_path, encoding):
     path = tmp_path / "VERSION"
-    path.write_text("1.2.3-rc.1+build.5\n", encoding="utf-8")
+    path.write_text("1.2.3-rc.1+build.5\n", encoding=encoding)
 
     version = get_version(to_path(path))
 
