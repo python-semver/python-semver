@@ -843,11 +843,12 @@ build='build.10')
         cls = type(self)
         return cls(self.major, self.minor, self.patch)
 
-    def match(self, match_expr: str) -> bool:
+    def match(self, match_expr: String) -> bool:
         """
         Compare self to match a match expression.
 
-        :param match_expr: optional operator and version; valid operators are
+        :param match_expr: optional operator and version, as str or as
+              UTF-8 encoded bytes, bytearray or memoryview; valid operators are
               ``<``   smaller than
               ``>``   greater than
               ``>=``  greator or equal than
@@ -863,6 +864,18 @@ build='build.10')
         >>> semver.Version.parse("4.0.4").match("4.0.4")
         True
         """
+        # Accept the same text types as parse() and compare(): decode
+        # bytes-like expressions instead of leaking an internal TypeError
+        # from the string operations below.
+        if isinstance(match_expr, memoryview):
+            match_expr = match_expr.tobytes()
+        if isinstance(match_expr, (bytes, bytearray)):
+            match_expr = match_expr.decode("UTF-8")
+        elif not isinstance(match_expr, str):
+            raise TypeError(
+                "match_expr parameter should be a string, bytes, bytearray "
+                "or memoryview, but got %r" % type(match_expr)
+            )
         prefix = match_expr[:2]
         if prefix in (">=", "<=", "==", "!="):
             match_version = match_expr[2:]
