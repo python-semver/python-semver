@@ -1,6 +1,6 @@
 import pytest
 
-from semver import match
+from semver import Version, match
 
 
 def test_should_match_simple():
@@ -33,6 +33,28 @@ def test_should_match_not_equal(left, right, expected):
 )
 def test_should_match_equal_by_default(left, right, expected):
     assert match(left, right) is expected
+
+
+@pytest.mark.parametrize(
+    "match_expr,expected",
+    [
+        (b">=2.3.6", True),
+        (b">=2.3.8", False),
+        (b"2.3.7", True),
+        (bytearray(b">=2.3.6"), True),
+        (memoryview(b">=2.3.6"), True),
+    ],
+)
+def test_should_match_bytes_like_expression(match_expr, expected):
+    # parse() and compare() accept bytes-like version strings, so match()
+    # must accept a bytes-like expression instead of leaking an internal
+    # TypeError from its string handling.
+    assert Version.parse("2.3.7").match(match_expr) is expected
+
+
+def test_should_raise_type_error_for_non_string_match_expression():
+    with pytest.raises(TypeError, match="match_expr parameter should be"):
+        Version.parse("2.3.7").match(237)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(
