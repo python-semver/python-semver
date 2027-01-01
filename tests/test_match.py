@@ -34,6 +34,7 @@ def test_should_match_not_equal(left, right, expected):
 def test_should_match_equal_by_default(left, right, expected):
     assert match(left, right) is expected
 
+
 @pytest.mark.parametrize(
     "left,right,expected",
     [
