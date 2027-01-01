@@ -1,0 +1,4 @@
+:meth:`semver.version.Version.match` now accepts ``bytes``, ``bytearray``
+and ``memoryview`` match expressions, like :meth:`semver.version.Version.parse`
+and :meth:`semver.version.Version.compare` already did, instead of raising
+an internal ``TypeError``.
