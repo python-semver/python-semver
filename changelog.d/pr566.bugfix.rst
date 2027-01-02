@@ -1,0 +1,6 @@
+:class:`~semver.version.Version` now raises :py:exc:`python:ValueError`
+for a ``prerelease`` or ``build`` value whose dot-separated identifiers
+are empty or contain characters other than alphanumerics and hyphens,
+such as ``"alpha..1"`` or ``"alpha_beta"``, instead of constructing a
+version whose string form :meth:`~semver.version.Version.parse`
+rejects.
